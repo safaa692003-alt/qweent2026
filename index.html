@@ -2932,6 +2932,45 @@
             }
         }
 
+        const PRINCIPAL_KINDERGARTEN_CODES = new Set([
+            'A001', 'A002', 'A003', 'A004',
+            'A073', 'A074', 'A075', 'A076', 'A077', 'A078', 'A079', 'A080', 'A081', 'A082', 'A083', 'A084',
+            'A296', 'A382', 'A390', 'A437', 'A465', 'A511', 'A542', 'A606'
+        ]);
+
+        const PRINCIPAL_STAGE_GROUPS = [
+            { order: 1, label: 'رياض الاطفال' },
+            { order: 2, label: 'المدارس الابتدائية' },
+            { order: 3, label: 'المتوسطة' },
+            { order: 4, label: 'الثانوية' },
+            { order: 5, label: 'الاعدادية' },
+            { order: 6, label: 'معاهد الفنون' }
+        ];
+
+        function getPrincipalSchoolStageOrder(school) {
+            const name = (school.name || '').trim();
+            const code = (school.code || '').trim().toUpperCase();
+            if (PRINCIPAL_KINDERGARTEN_CODES.has(code) || /روضة|^(اطفال|أطفال|إطفال)\s/.test(name)) {
+                return 1; // رياض الاطفال
+            }
+            if (/معهد/.test(name)) {
+                return 6; // معاهد الفنون
+            }
+            if (/اعدادية|أعدادية|إعدادية|الاعدادية|الإعدادية/.test(name)) {
+                return 5; // الاعدادية
+            }
+            if (/ثانوية|الثانوية|ثاوية/.test(name)) {
+                return 4; // الثانوية
+            }
+            if (/متوسطة/.test(name) || code === 'B243') {
+                return 3; // المتوسطة
+            }
+            if (school.list === '1') {
+                return 2; // المدارس الابتدائية
+            }
+            return 3;
+        }
+
         function onPrincipalSectorChange() {
             const sectorSelect = document.getElementById('principal-sector-select');
             const schoolSelect = document.getElementById('principal-school-select');
@@ -2956,18 +2995,27 @@
             const db = (typeof SCHOOLS_DB !== 'undefined' && Array.isArray(SCHOOLS_DB)) ? SCHOOLS_DB : (window.SCHOOLS_DB || []);
             const schoolsInSector = db.filter(s => s.sector === selectedSector);
 
-            schoolsInSector.sort((a, b) => a.name.localeCompare(b.name, 'ar'));
-
             const defaultOpt = document.createElement('option');
             defaultOpt.value = '';
             defaultOpt.textContent = `-- اختر اسم المدرسة (${schoolsInSector.length} مدرسة) --`;
             schoolSelect.appendChild(defaultOpt);
 
-            schoolsInSector.forEach(school => {
-                const opt = document.createElement('option');
-                opt.value = school.code;
-                opt.textContent = school.name;
-                schoolSelect.appendChild(opt);
+            PRINCIPAL_STAGE_GROUPS.forEach(group => {
+                const groupSchools = schoolsInSector
+                    .filter(s => getPrincipalSchoolStageOrder(s) === group.order)
+                    .sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+
+                if (groupSchools.length > 0) {
+                    const optGroup = document.createElement('optgroup');
+                    optGroup.label = group.label;
+                    groupSchools.forEach(school => {
+                        const opt = document.createElement('option');
+                        opt.value = school.code;
+                        opt.textContent = school.name;
+                        optGroup.appendChild(opt);
+                    });
+                    schoolSelect.appendChild(optGroup);
+                }
             });
 
             schoolSelect.disabled = false;
