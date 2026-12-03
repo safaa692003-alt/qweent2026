@@ -747,6 +747,53 @@
             color: var(--primary-blue);
             font-size: 1rem;
         }
+
+        /* عداد الطلبة المسجلين في الترويسة */
+        header {
+            position: relative;
+        }
+
+        .header-student-counter {
+            position: absolute;
+            left: 1.5rem;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(255, 255, 255, 0.12);
+            border: 2px solid var(--gold-yellow);
+            border-radius: 10px;
+            padding: 0.45rem 0.9rem;
+            text-align: center;
+            color: #ffffff;
+            min-width: 140px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .header-student-counter .counter-label {
+            font-size: 0.78rem;
+            color: #e8f0fe;
+            margin-bottom: 0.15rem;
+            white-space: nowrap;
+        }
+
+        .header-student-counter .counter-value {
+            font-size: 1.45rem;
+            color: var(--gold-yellow);
+            line-height: 1.2;
+            font-weight: 900;
+        }
+
+        @media (max-width: 1150px) {
+            header {
+                flex-wrap: wrap;
+                gap: 0.75rem;
+            }
+
+            .header-student-counter {
+                position: static;
+                transform: none;
+                margin: 0.25rem auto 0;
+            }
+        }
     </style>
 </head>
 
@@ -834,6 +881,11 @@
         <div class="header-title" style="text-align: left;">
             <h1>قسم الإعداد والتدريب</h1>
             <p>شعبــــــة المعــاهــــد<p>
+        </div>
+
+        <div id="students-live-counter" class="header-student-counter no-print" title="عدد الطلبة الذين ملأوا الاستمارة">
+            <div class="counter-label">عدد المسجلين</div>
+            <div id="header-students-count" class="counter-value">...</div>
         </div>
     </header>
 
@@ -4016,6 +4068,39 @@
                 if (alertEl) alertEl.style.display = 'none';
             }
         }
+
+        // ==========================================
+        // عداد الطلبة المسجلين في الترويسة (إضافة مستقلة لا تمس الكود الأصلي)
+        // ==========================================
+        (function initHeaderStudentCounter() {
+            try {
+                const countEl = document.getElementById('header-students-count');
+                if (!countEl) return;
+
+                const updateCount = (n) => {
+                    if (typeof n === 'number' && !isNaN(n)) {
+                        countEl.textContent = n.toLocaleString('en-US');
+                    }
+                };
+
+                try {
+                    const cached = JSON.parse(localStorage.getItem('students'));
+                    if (Array.isArray(cached) && cached.length > 0) {
+                        updateCount(cached.length);
+                    }
+                } catch (_) {}
+
+                if (typeof db !== 'undefined' && db && typeof db.ref === 'function') {
+                    db.ref('students').on('value', (snapshot) => {
+                        updateCount(snapshot.numChildren());
+                    }, (err) => {
+                        console.warn('Header counter Firebase listener warning:', err);
+                    });
+                }
+            } catch (e) {
+                console.warn('Header counter init warning:', e);
+            }
+        })();
 
 
     </script>
