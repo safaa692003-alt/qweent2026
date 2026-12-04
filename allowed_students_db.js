@@ -2739,6 +2739,32 @@ window.normalizeStudentCode = function (code) {
         .toUpperCase();
 };
 
+// التحقق من أن المدخل في خانة الكود هو كود جامعي واحد فقط بصيغة صحيحة بدون مسافات
+window.isValidSingleStudentCode = function (code) {
+    if (!code) return false;
+    const cleaned = String(code)
+        .trim()
+        .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660))
+        .toUpperCase();
+    if (!cleaned || /\s/.test(cleaned)) return false;
+    return /^[A-Z]{2,3}-?\d{3,5}$/.test(cleaned);
+};
+
+// تقييد حقل إدخال الكود مباشرة (منع المسافات، منع لصق أكثر من كود، السماح بالأحرف الإنجليزية والأرقام والشرطة فقط)
+window.sanitizeStudentCodeValue = function (val) {
+    if (!val) return '';
+    let s = String(val)
+        .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660))
+        .toUpperCase()
+        .replace(/[^A-Z0-9-]/g, '');
+    // السماح بشرطة واحدة كحد أقصى
+    const firstDash = s.indexOf('-');
+    if (firstDash !== -1) {
+        s = s.slice(0, firstDash + 1) + s.slice(firstDash + 1).replace(/-/g, '');
+    }
+    return s.slice(0, 8);
+};
+
 window.getArabicNameParts = function (name) {
     let norm = window.normalizeArabicName(name);
     if (!norm) return [];
@@ -2782,6 +2808,10 @@ window.isArabicNameMatch = function (enteredName, registeredName) {
 window.validateAllowedStudent = function (code, name) {
     if (!window.isValidTripleOrQuadrupleName(name)) {
         return { valid: false, reason: 'invalid_name_length' };
+    }
+
+    if (!window.isValidSingleStudentCode(code)) {
+        return { valid: false, reason: 'invalid_code_format' };
     }
 
     const db = window.ALLOWED_STUDENTS_DB || [];

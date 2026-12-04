@@ -783,7 +783,10 @@
                     </div>
                     <div class="form-group">
                         <label>الكود</label>
-                        <input type="text" id="admin-student-code" placeholder="أدخل الكود الجامعي">
+                        <input type="text" id="admin-student-code" placeholder="أدخل الكود الجامعي (مثال: HE0002)"
+                            maxlength="8" dir="ltr" autocomplete="off" autocapitalize="characters"
+                            spellcheck="false" pattern="[A-Za-z]{2,3}-?[0-9]{3,5}"
+                            title="أدخل كوداً جامعياً واحداً فقط بدون مسافات">
                     </div>
                 </div>
 
@@ -916,8 +919,18 @@
                         <button class="btn btn-blue" onclick="logoutAdmin()">تسجيل الخروج</button>
                     </div>
                 </div>
-                <p style="margin-bottom:1rem;">عدد السجلات المدخلة: <span id="total-records"
-                        style="font-weight:bold; color:var(--nav-blue);">0</span></p>
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.8rem; margin-bottom:1rem; background:#f8f9fa; padding:0.9rem 1rem; border-radius:8px; border:1px solid #e0e6ed;">
+                    <div style="flex:1; min-width:240px; display:flex; gap:0.5rem; align-items:center;">
+                        <input type="text" id="admin-table-search" oninput="filterAdminTable()"
+                            placeholder="🔍 بحث في قاعدة البيانات (بالاسم، الكود، الجامعة، الكلية، القسم، أو المدرسة)..."
+                            style="width:100%; padding:0.65rem 1rem; border:1px solid #ccc; border-radius:6px; font-size:0.95rem;">
+                        <button type="button" class="btn btn-gold" onclick="clearAdminSearch()" style="padding:0.55rem 0.9rem; white-space:nowrap;">مسح</button>
+                    </div>
+                    <div style="font-size:0.95rem; color:#333;">
+                        عدد السجلات: <span id="total-records" style="font-weight:bold; color:var(--nav-blue);">0</span>
+                        <span id="filtered-records-info" style="color:#1e7e34; font-weight:bold; margin-right:0.5rem;"></span>
+                    </div>
+                </div>
                 <div class="table-container">
                     <table id="admin-table">
                         <thead>
@@ -934,10 +947,83 @@
                                 <th>الخيار الاول</th>
                                 <th>الخيار الثاني</th>
                                 <th>الخيار الثالث</th>
+                                <th class="no-export" style="min-width:130px;">الإجراءات</th>
                             </tr>
                         </thead>
                         <tbody></tbody>
                     </table>
+
+                    <!-- نافذة تعديل بيانات طالب -->
+                    <div id="edit-student-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:9999; align-items:center; justify-content:center; padding:1rem; overflow-y:auto;">
+                        <div style="background:#fff; width:100%; max-width:720px; border-radius:12px; padding:1.5rem; box-shadow:0 12px 35px rgba(0,0,0,0.25); direction:rtl; max-height:92vh; overflow-y:auto;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #003366; padding-bottom:0.8rem; margin-bottom:1rem;">
+                                <h3 style="color:#003366; margin:0;">✏️ تعديل بيانات الطالب في قاعدة البيانات</h3>
+                                <button type="button" onclick="closeEditStudentModal()" style="background:none; border:none; font-size:1.5rem; cursor:pointer; color:#666;">&times;</button>
+                            </div>
+                            <div id="edit-student-alert" style="display:none; padding:0.7rem 1rem; border-radius:6px; margin-bottom:1rem; font-weight:bold; border:1px solid transparent;"></div>
+                            <input type="hidden" id="edit-student-key">
+                            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:0.8rem;">
+                                <div>
+                                    <label style="display:block; font-weight:bold; margin-bottom:0.3rem; font-size:0.9rem;">الاسم الثلاثي</label>
+                                    <input type="text" id="edit-student-name" style="width:100%; padding:0.55rem; border:1px solid #ccc; border-radius:6px;">
+                                </div>
+                                <div>
+                                    <label style="display:block; font-weight:bold; margin-bottom:0.3rem; font-size:0.9rem;">الكود الجامعي (كود واحد فقط)</label>
+                                    <input type="text" id="edit-student-code" maxlength="8" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" style="width:100%; padding:0.55rem; border:1px solid #ccc; border-radius:6px;">
+                                </div>
+                                <div>
+                                    <label style="display:block; font-weight:bold; margin-bottom:0.3rem; font-size:0.9rem;">الجامعة</label>
+                                    <input type="text" id="edit-student-university" style="width:100%; padding:0.55rem; border:1px solid #ccc; border-radius:6px;">
+                                </div>
+                                <div>
+                                    <label style="display:block; font-weight:bold; margin-bottom:0.3rem; font-size:0.9rem;">الكلية</label>
+                                    <input type="text" id="edit-student-college" style="width:100%; padding:0.55rem; border:1px solid #ccc; border-radius:6px;">
+                                </div>
+                                <div>
+                                    <label style="display:block; font-weight:bold; margin-bottom:0.3rem; font-size:0.9rem;">القسم</label>
+                                    <input type="text" id="edit-student-department" style="width:100%; padding:0.55rem; border:1px solid #ccc; border-radius:6px;">
+                                </div>
+                                <div>
+                                    <label style="display:block; font-weight:bold; margin-bottom:0.3rem; font-size:0.9rem;">القطاع</label>
+                                    <input type="text" id="edit-student-sector" style="width:100%; padding:0.55rem; border:1px solid #ccc; border-radius:6px;">
+                                </div>
+                                <div>
+                                    <label style="display:block; font-weight:bold; margin-bottom:0.3rem; font-size:0.9rem;">نوع الدراسة</label>
+                                    <select id="edit-study-type" style="width:100%; padding:0.55rem; border:1px solid #ccc; border-radius:6px;">
+                                        <option value="صباحي">صباحي</option>
+                                        <option value="مسائي">مسائي</option>
+                                        <option value="موازي">موازي</option>
+                                        <option value="أهلي">أهلي</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label style="display:block; font-weight:bold; margin-bottom:0.3rem; font-size:0.9rem;">الجنس</label>
+                                    <select id="edit-student-gender" style="width:100%; padding:0.55rem; border:1px solid #ccc; border-radius:6px;">
+                                        <option value="ذكر">ذكر</option>
+                                        <option value="أنثى">أنثى</option>
+                                        <option value="انثى">انثى</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label style="display:block; font-weight:bold; margin-bottom:0.3rem; font-size:0.9rem;">الخيار الأول (المدرسة)</label>
+                                    <input type="text" id="edit-school-1" list="edit-schools-datalist" style="width:100%; padding:0.55rem; border:1px solid #ccc; border-radius:6px;">
+                                </div>
+                                <div>
+                                    <label style="display:block; font-weight:bold; margin-bottom:0.3rem; font-size:0.9rem;">الخيار الثاني (المدرسة)</label>
+                                    <input type="text" id="edit-school-2" list="edit-schools-datalist" style="width:100%; padding:0.55rem; border:1px solid #ccc; border-radius:6px;">
+                                </div>
+                                <div>
+                                    <label style="display:block; font-weight:bold; margin-bottom:0.3rem; font-size:0.9rem;">الخيار الثالث (المدرسة)</label>
+                                    <input type="text" id="edit-school-3" list="edit-schools-datalist" style="width:100%; padding:0.55rem; border:1px solid #ccc; border-radius:6px;">
+                                </div>
+                            </div>
+                            <datalist id="edit-schools-datalist"></datalist>
+                            <div style="display:flex; justify-content:flex-end; gap:0.6rem; margin-top:1.3rem;">
+                                <button type="button" class="btn btn-gold" onclick="closeEditStudentModal()">إلغاء</button>
+                                <button type="button" class="btn btn-green" id="edit-student-save-btn" onclick="saveEditedStudent()">💾 حفظ التعديلات</button>
+                            </div>
+                        </div>
+                    </div>
                     <div
                         style="margin-top: 3rem; display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem;">
                         <h2 style="color:var(--primary-blue);">سجلات المباشرة والانفكاك (الردود الواردة من المدارس)</h2>
@@ -1684,7 +1770,9 @@
         }
 
         function exportToWord() {
-            const table = document.getElementById("admin-table");
+            const origTable = document.getElementById("admin-table");
+            const table = origTable.cloneNode(true);
+            table.querySelectorAll('.no-export').forEach(el => el.remove());
             const html = `
         <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
         <head>
@@ -1753,7 +1841,10 @@
                 const snapshot = await db.ref('students').once('value');
                 const students = [];
                 snapshot.forEach(child => {
-                    students.push(child.val());
+                    const val = child.val();
+                    if (val && typeof val === 'object') {
+                        students.push({ ...val, _fbKey: child.key });
+                    }
                 });
                 localStorage.setItem('students', JSON.stringify(students));
                 return students;
@@ -1787,33 +1878,241 @@
             showSuccessOverlay(sentName);
         }
 
+        window._adminAllStudents = [];
+
+        function escapeAdminHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        window.renderAdminTableRows = function () {
+            const tbody = document.querySelector('#admin-table tbody');
+            const searchInput = document.getElementById('admin-table-search');
+            const filterInfo = document.getElementById('filtered-records-info');
+            const query = (searchInput ? searchInput.value : '').trim().toLowerCase();
+
+            const all = window._adminAllStudents || [];
+            const filtered = !query ? all : all.filter(s => {
+                const haystack = [
+                    s.name, s.code, s.university, s.college, s.department,
+                    s.sector, s.studyType, s.gender,
+                    s.school1Name, s.school2Name, s.school3Name
+                ].map(v => String(v || '').toLowerCase()).join(' ');
+                return haystack.includes(query);
+            });
+
+            if (filterInfo) {
+                filterInfo.textContent = query ? `(نتائج البحث: ${filtered.length} من ${all.length})` : '';
+            }
+
+            tbody.innerHTML = '';
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="13" style="text-align:center; padding: 2rem;">${query ? 'لا توجد نتائج مطابقة للبحث' : 'لا توجد بيانات مسجلة حالياً'}</td></tr>`;
+                return;
+            }
+
+            const rowsHtml = filtered.map((s, i) => {
+                const keyAttr = escapeAdminHtml(s._fbKey || '');
+                const actionsHtml = s._fbKey
+                    ? `<button type="button" onclick="openEditStudentModal('${keyAttr}')" style="background:#1976d2; color:#fff; border:none; padding:4px 8px; border-radius:4px; cursor:pointer; font-size:0.82rem; margin-left:4px;">✏️ تعديل</button><button type="button" onclick="deleteSingleStudent('${keyAttr}')" style="background:#c62828; color:#fff; border:none; padding:4px 8px; border-radius:4px; cursor:pointer; font-size:0.82rem;">🗑️ حذف</button>`
+                    : '<span style="color:#999; font-size:0.8rem;">غير متزامن</span>';
+                return `<tr><td>${i + 1}</td><td>${escapeAdminHtml(s.name)}</td><td>${escapeAdminHtml(s.code)}</td><td>${escapeAdminHtml(s.university)}</td><td>${escapeAdminHtml(s.college)}</td><td>${escapeAdminHtml(s.department)}</td><td>${escapeAdminHtml(s.sector)}</td><td>${escapeAdminHtml(s.studyType)}</td><td>${escapeAdminHtml(s.gender)}</td><td>${escapeAdminHtml(s.school1Name)}</td><td>${escapeAdminHtml(s.school2Name)}</td><td>${escapeAdminHtml(s.school3Name)}</td><td class="no-export" style="white-space:nowrap;">${actionsHtml}</td></tr>`;
+            }).join('');
+            tbody.innerHTML = rowsHtml;
+        };
+
+        window.filterAdminTable = function () {
+            window.renderAdminTableRows();
+        };
+
+        window.clearAdminSearch = function () {
+            const searchInput = document.getElementById('admin-table-search');
+            if (searchInput) searchInput.value = '';
+            window.renderAdminTableRows();
+        };
+
+        window.deleteSingleStudent = async function (fbKey) {
+            if (!fbKey) return;
+            const st = (window._adminAllStudents || []).find(s => s._fbKey === fbKey);
+            const label = st ? `الاسم: ${st.name || '-'}\nالكود: ${st.code || '-'}` : fbKey;
+            if (!confirm(`هل أنت متأكد من حذف هذا السجل نهائياً من قاعدة البيانات؟\n\n${label}`)) {
+                return;
+            }
+            try {
+                await db.ref('students/' + fbKey).remove();
+                await loadAdminTable();
+                alert('✓ تم حذف سجل الطالب من قاعدة البيانات بنجاح.');
+            } catch (e) {
+                alert('حدث خطأ أثناء الحذف: ' + e.message);
+            }
+        };
+
+        window.openEditStudentModal = function (fbKey) {
+            const st = (window._adminAllStudents || []).find(s => s._fbKey === fbKey);
+            if (!st) {
+                alert('تعذر العثور على بيانات هذا الطالب.');
+                return;
+            }
+            const modal = document.getElementById('edit-student-modal');
+            const alertEl = document.getElementById('edit-student-alert');
+            if (alertEl) alertEl.style.display = 'none';
+
+            // تعبئة قائمة المدارس المقترحة
+            const dl = document.getElementById('edit-schools-datalist');
+            if (dl && dl.children.length === 0) {
+                const schoolsDb = (typeof SCHOOLS_DB !== 'undefined' && Array.isArray(SCHOOLS_DB)) ? SCHOOLS_DB : (window.SCHOOLS_DB || []);
+                dl.innerHTML = schoolsDb.map(sc => `<option value="${escapeAdminHtml(sc.name)}"></option>`).join('');
+            }
+
+            document.getElementById('edit-student-key').value = fbKey;
+            document.getElementById('edit-student-name').value = st.name || '';
+            document.getElementById('edit-student-code').value = st.code || '';
+            document.getElementById('edit-student-university').value = st.university || '';
+            document.getElementById('edit-student-college').value = st.college || '';
+            document.getElementById('edit-student-department').value = st.department || '';
+            document.getElementById('edit-student-sector').value = st.sector || '';
+
+            const studySel = document.getElementById('edit-study-type');
+            if (studySel) {
+                if (st.studyType && !Array.from(studySel.options).some(o => o.value === st.studyType)) {
+                    const opt = document.createElement('option');
+                    opt.value = st.studyType;
+                    opt.textContent = st.studyType;
+                    studySel.appendChild(opt);
+                }
+                studySel.value = st.studyType || 'صباحي';
+            }
+
+            const genderSel = document.getElementById('edit-student-gender');
+            if (genderSel) {
+                if (st.gender && !Array.from(genderSel.options).some(o => o.value === st.gender)) {
+                    const opt = document.createElement('option');
+                    opt.value = st.gender;
+                    opt.textContent = st.gender;
+                    genderSel.appendChild(opt);
+                }
+                genderSel.value = st.gender || 'ذكر';
+            }
+
+            document.getElementById('edit-school-1').value = st.school1Name || '';
+            document.getElementById('edit-school-2').value = st.school2Name || '';
+            document.getElementById('edit-school-3').value = st.school3Name || '';
+
+            if (modal) modal.style.display = 'flex';
+        };
+
+        window.closeEditStudentModal = function () {
+            const modal = document.getElementById('edit-student-modal');
+            if (modal) modal.style.display = 'none';
+        };
+
+        window.saveEditedStudent = async function () {
+            const fbKey = document.getElementById('edit-student-key')?.value;
+            const alertEl = document.getElementById('edit-student-alert');
+            function showEditAlert(msg, isSuccess = false) {
+                if (!alertEl) return;
+                alertEl.style.display = 'block';
+                alertEl.style.background = isSuccess ? '#e8f5e9' : '#ffebee';
+                alertEl.style.color = isSuccess ? '#155724' : '#c62828';
+                alertEl.style.borderColor = isSuccess ? '#c3e6cb' : '#ffcdd2';
+                alertEl.textContent = msg;
+            }
+
+            if (!fbKey) {
+                showEditAlert('معرّف السجل غير موجود.');
+                return;
+            }
+
+            const name = (document.getElementById('edit-student-name')?.value || '').trim();
+            const rawCode = (document.getElementById('edit-student-code')?.value || '').trim();
+            const code = rawCode.replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660)).toUpperCase();
+
+            if (!name) {
+                showEditAlert('يرجى إدخال اسم الطالب.');
+                return;
+            }
+            if (/\s/.test(code) || !/^[A-Z]{2,3}-?\d{3,5}$/.test(code)) {
+                showEditAlert('عذراً، خانة الكود تقبل كوداً جامعياً واحداً فقط بدون مسافات (مثال: HE0002 أو KJZ-834).');
+                return;
+            }
+
+            const schoolsDb = (typeof SCHOOLS_DB !== 'undefined' && Array.isArray(SCHOOLS_DB)) ? SCHOOLS_DB : (window.SCHOOLS_DB || []);
+            const orig = (window._adminAllStudents || []).find(s => s._fbKey === fbKey) || {};
+            const s1Name = (document.getElementById('edit-school-1')?.value || '').trim();
+            const s2Name = (document.getElementById('edit-school-2')?.value || '').trim();
+            const s3Name = (document.getElementById('edit-school-3')?.value || '').trim();
+
+            const findSchoolCode = (scName, fallbackCode) => {
+                if (!scName) return '';
+                const found = schoolsDb.find(sc => sc.name === scName);
+                return found ? found.code : (fallbackCode || '');
+            };
+
+            const updates = {
+                name,
+                code,
+                university: (document.getElementById('edit-student-university')?.value || '').trim(),
+                college: (document.getElementById('edit-student-college')?.value || '').trim(),
+                department: (document.getElementById('edit-student-department')?.value || '').trim(),
+                sector: (document.getElementById('edit-student-sector')?.value || '').trim(),
+                studyType: document.getElementById('edit-study-type')?.value || '',
+                gender: document.getElementById('edit-student-gender')?.value || '',
+                school1Name: s1Name,
+                school1Code: findSchoolCode(s1Name, orig.school1Code),
+                school2Name: s2Name,
+                school2Code: findSchoolCode(s2Name, orig.school2Code),
+                school3Name: s3Name,
+                school3Code: findSchoolCode(s3Name, orig.school3Code),
+                updatedAt: new Date().toISOString()
+            };
+
+            const saveBtn = document.getElementById('edit-student-save-btn');
+            const origBtnText = saveBtn ? saveBtn.textContent : '';
+            if (saveBtn) {
+                saveBtn.textContent = 'جاري الحفظ... ⏳';
+                saveBtn.disabled = true;
+            }
+
+            try {
+                await db.ref('students/' + fbKey).update(updates);
+                closeEditStudentModal();
+                await loadAdminTable();
+                alert(`✓ تم تعديل بيانات الطالب (${name}) في قاعدة البيانات بنجاح.`);
+            } catch (e) {
+                showEditAlert('حدث خطأ أثناء حفظ التعديلات: ' + e.message);
+            } finally {
+                if (saveBtn) {
+                    saveBtn.textContent = origBtnText;
+                    saveBtn.disabled = false;
+                }
+            }
+        };
+
         // Override loadAdminTable
         window.loadAdminTable = async function () {
             const tbody = document.querySelector('#admin-table tbody');
-            tbody.innerHTML = '<tr><td colspan="12" style="text-align:center; padding: 2rem; font-weight:bold;">جاري جلب البيانات من قاعدة البيانات... ⏳</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="13" style="text-align:center; padding: 2rem; font-weight:bold;">جاري جلب البيانات من قاعدة البيانات... ⏳</td></tr>';
 
             const students = await syncData();
             document.getElementById('total-records').textContent = students.length;
-            tbody.innerHTML = '';
 
-            if (students.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="12" style="text-align:center; padding: 2rem;">لا توجد بيانات مسجلة حالياً</td></tr>';
-            } else {
-                // فرز السجلات حسب الجامعة ثم الكلية ثم القسم ثم الاسم
-                students.sort((a, b) => {
-                    const uComp = (a.university || '').localeCompare(b.university || '', 'ar');
-                    if (uComp !== 0) return uComp;
-                    const cComp = (a.college || '').localeCompare(b.college || '', 'ar');
-                    if (cComp !== 0) return cComp;
-                    const dComp = (a.department || '').localeCompare(b.department || '', 'ar');
-                    if (dComp !== 0) return dComp;
-                    return (a.name || '').localeCompare(b.name || '', 'ar');
-                });
+            // فرز السجلات حسب الجامعة ثم الكلية ثم القسم ثم الاسم
+            students.sort((a, b) => {
+                const uComp = (a.university || '').localeCompare(b.university || '', 'ar');
+                if (uComp !== 0) return uComp;
+                const cComp = (a.college || '').localeCompare(b.college || '', 'ar');
+                if (cComp !== 0) return cComp;
+                const dComp = (a.department || '').localeCompare(b.department || '', 'ar');
+                if (dComp !== 0) return dComp;
+                return (a.name || '').localeCompare(b.name || '', 'ar');
+            });
 
-                students.forEach((s, i) => {
-                    tbody.innerHTML += `<tr><td>${i + 1}</td><td>${s.name}</td><td>${s.code}</td><td>${s.university}</td><td>${s.college}</td><td>${s.department}</td><td>${s.sector}</td><td>${s.studyType}</td><td>${s.gender}</td><td>${s.school1Name}</td><td>${s.school2Name}</td><td>${s.school3Name}</td></tr>`;
-                });
-            }
+            window._adminAllStudents = students;
+            window.renderAdminTableRows();
 
             await loadDatesTable();
             await loadStatsTable();
@@ -2364,6 +2663,12 @@
                 return;
             }
 
+            const normalizedAdminCode = code.replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660)).toUpperCase();
+            if (/\s/.test(normalizedAdminCode) || !/^[A-Z]{2,3}-?\d{3,5}$/.test(normalizedAdminCode)) {
+                showAddAlert('عذراً، خانة الكود تقبل كوداً جامعياً واحداً فقط بدون مسافات (مثال: HE0002 أو KJZ-834).');
+                return;
+            }
+
             const s1Sel = document.getElementById('admin-school-1');
             const s2Sel = document.getElementById('admin-school-2');
             const s3Sel = document.getElementById('admin-school-3');
@@ -2472,6 +2777,61 @@
                 if (alertEl) alertEl.style.display = 'none';
             }
         }
+
+        // تقييد خانة الكود الجامعي في لوحة الأدمن لمنع إدخال أكثر من كود أو مسافات
+        (function initAdminCodeRestriction() {
+            function sanitizeCode(val) {
+                let s = String(val || '')
+                    .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660))
+                    .toUpperCase()
+                    .replace(/[^A-Z0-9-]/g, '');
+                const firstDash = s.indexOf('-');
+                if (firstDash !== -1) {
+                    s = s.slice(0, firstDash + 1) + s.slice(firstDash + 1).replace(/-/g, '');
+                }
+                return s.slice(0, 8);
+            }
+
+            function bindRestriction(inputId, alertId) {
+                const el = document.getElementById(inputId);
+                if (!el) return;
+
+                el.addEventListener('keydown', (e) => {
+                    if (e.key === ' ' || e.code === 'Space') {
+                        e.preventDefault();
+                    }
+                });
+
+                el.addEventListener('paste', (e) => {
+                    const pasted = (e.clipboardData || window.clipboardData)?.getData('text') || '';
+                    const trimmed = pasted.trim();
+                    if (/\s/.test(trimmed) || trimmed.length > 8) {
+                        e.preventDefault();
+                        const alertEl = document.getElementById(alertId);
+                        if (alertEl) {
+                            alertEl.style.display = 'block';
+                            alertEl.style.background = '#ffebee';
+                            alertEl.style.color = '#c62828';
+                            alertEl.style.borderColor = '#ffcdd2';
+                            alertEl.textContent = 'عذراً، يُسمح بإدخال كود جامعي واحد فقط بدون مسافات.';
+                        }
+                        return;
+                    }
+                    e.preventDefault();
+                    el.value = sanitizeCode(trimmed);
+                });
+
+                el.addEventListener('input', () => {
+                    const cleaned = sanitizeCode(el.value);
+                    if (el.value !== cleaned) {
+                        el.value = cleaned;
+                    }
+                });
+            }
+
+            bindRestriction('admin-student-code', 'admin-form-alert');
+            bindRestriction('edit-student-code', 'edit-student-alert');
+        })();
 
 
     </script>
