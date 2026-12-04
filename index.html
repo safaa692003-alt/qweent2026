@@ -121,6 +121,88 @@
             width: 100%;
         }
 
+        main.wide-container,
+        main:has(#admin-dashboard.active) {
+            max-width: 98%;
+            margin: 1.2rem auto;
+            padding: 0 0.75rem;
+        }
+
+        #admin-add-student-card {
+            max-width: 1100px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        /* تنسيق جداول لوحة التحكم لعرض جميع الأعمدة داخل الصفحة بدون سكرول أفقي */
+        #admin-dashboard .card {
+            padding: 1.2rem;
+        }
+
+        #admin-dashboard .table-container {
+            overflow-x: visible;
+            width: 100%;
+        }
+
+        #admin-dashboard table {
+            width: 100%;
+            min-width: 0 !important;
+            table-layout: fixed;
+            font-size: 0.8rem;
+        }
+
+        #admin-dashboard th,
+        #admin-dashboard td {
+            padding: 0.45rem 0.3rem;
+            text-align: center;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            white-space: normal;
+            line-height: 1.35;
+            vertical-align: middle;
+        }
+
+        #admin-dashboard th {
+            font-size: 0.78rem;
+        }
+
+        #admin-table th:nth-child(1), #admin-table td:nth-child(1) { width: 3%; }
+        #admin-table th:nth-child(2), #admin-table td:nth-child(2) { width: 12%; }
+        #admin-table th:nth-child(3), #admin-table td:nth-child(3) { width: 6.5%; direction: ltr; }
+        #admin-table th:nth-child(4), #admin-table td:nth-child(4) { width: 8.5%; }
+        #admin-table th:nth-child(5), #admin-table td:nth-child(5) { width: 8.5%; }
+        #admin-table th:nth-child(6), #admin-table td:nth-child(6) { width: 8%; }
+        #admin-table th:nth-child(7), #admin-table td:nth-child(7) { width: 6%; }
+        #admin-table th:nth-child(8), #admin-table td:nth-child(8) { width: 5.5%; }
+        #admin-table th:nth-child(9), #admin-table td:nth-child(9) { width: 4.5%; }
+        #admin-table th:nth-child(10), #admin-table td:nth-child(10) { width: 9.5%; }
+        #admin-table th:nth-child(11), #admin-table td:nth-child(11) { width: 9.5%; }
+        #admin-table th:nth-child(12), #admin-table td:nth-child(12) { width: 9.5%; }
+        #admin-table th:nth-child(13), #admin-table td:nth-child(13) { width: 9%; }
+
+        .admin-action-btns {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 3px;
+        }
+
+        .admin-action-btns button {
+            padding: 3px 6px !important;
+            font-size: 0.74rem !important;
+            margin: 0 !important;
+        }
+
+        @media (max-width: 900px) {
+            #admin-dashboard .table-container {
+                overflow-x: auto;
+            }
+            #admin-dashboard table {
+                table-layout: auto;
+                min-width: 720px !important;
+            }
+        }
+
         .page-section {
             display: none;
             animation: fadeIn 0.3s ease-in-out;
@@ -1284,22 +1366,22 @@
                                 <th>الخيار الاول</th>
                                 <th>الخيار الثاني</th>
                                 <th>الخيار الثالث</th>
-                                <th class="no-export" style="min-width:130px;">الإجراءات</th>
+                                <th class="no-export">الإجراءات</th>
                             </tr>
                         </thead>
                         <tbody></tbody>
                     </table>
 
                     <!-- نافذة تعديل بيانات طالب -->
-                    <div id="edit-student-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:9999; align-items:center; justify-content:center; padding:1rem; overflow-y:auto;">
-                        <div style="background:#fff; width:100%; max-width:720px; border-radius:12px; padding:1.5rem; box-shadow:0 12px 35px rgba(0,0,0,0.25); direction:rtl; max-height:92vh; overflow-y:auto;">
-                            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #003366; padding-bottom:0.8rem; margin-bottom:1rem;">
-                                <h3 style="color:#003366; margin:0;">✏️ تعديل بيانات الطالب في قاعدة البيانات</h3>
+                    <div id="edit-student-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:9999; align-items:center; justify-content:center; padding:0.75rem;">
+                        <div style="background:#fff; width:100%; max-width:920px; border-radius:12px; padding:1.2rem 1.4rem; box-shadow:0 12px 35px rgba(0,0,0,0.25); direction:rtl;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #003366; padding-bottom:0.6rem; margin-bottom:0.8rem;">
+                                <h3 style="color:#003366; margin:0; font-size:1.1rem;">✏️ تعديل بيانات الطالب في قاعدة البيانات</h3>
                                 <button type="button" onclick="closeEditStudentModal()" style="background:none; border:none; font-size:1.5rem; cursor:pointer; color:#666;">&times;</button>
                             </div>
-                            <div id="edit-student-alert" style="display:none; padding:0.7rem 1rem; border-radius:6px; margin-bottom:1rem; font-weight:bold; border:1px solid transparent;"></div>
+                            <div id="edit-student-alert" style="display:none; padding:0.55rem 0.9rem; border-radius:6px; margin-bottom:0.8rem; font-weight:bold; border:1px solid transparent; font-size:0.88rem;"></div>
                             <input type="hidden" id="edit-student-key">
-                            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:0.8rem;">
+                            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:0.65rem;">
                                 <div>
                                     <label style="display:block; font-weight:bold; margin-bottom:0.3rem; font-size:0.9rem;">الاسم الثلاثي</label>
                                     <input type="text" id="edit-student-name" style="width:100%; padding:0.55rem; border:1px solid #ccc; border-radius:6px;">
@@ -2133,6 +2215,10 @@
             }
             document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
             document.getElementById(pageId).classList.add('active');
+            const mainEl = document.querySelector('main');
+            if (mainEl) {
+                mainEl.classList.toggle('wide-container', pageId === 'admin-dashboard');
+            }
             document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
             const navBtn = document.querySelector(`nav button[onclick="showPage('${pageId}')"]`);
             if (navBtn) navBtn.classList.add('active');
@@ -3576,9 +3662,9 @@
             const rowsHtml = filtered.map((s, i) => {
                 const keyAttr = escapeAdminHtml(s._fbKey || '');
                 const actionsHtml = s._fbKey
-                    ? `<button type="button" onclick="openEditStudentModal('${keyAttr}')" style="background:#1976d2; color:#fff; border:none; padding:4px 8px; border-radius:4px; cursor:pointer; font-size:0.82rem; margin-left:4px;">✏️ تعديل</button><button type="button" onclick="deleteSingleStudent('${keyAttr}')" style="background:#c62828; color:#fff; border:none; padding:4px 8px; border-radius:4px; cursor:pointer; font-size:0.82rem;">🗑️ حذف</button>`
-                    : '<span style="color:#999; font-size:0.8rem;">غير متزامن</span>';
-                return `<tr><td>${i + 1}</td><td>${escapeAdminHtml(s.name)}</td><td>${escapeAdminHtml(s.code)}</td><td>${escapeAdminHtml(s.university)}</td><td>${escapeAdminHtml(s.college)}</td><td>${escapeAdminHtml(s.department)}</td><td>${escapeAdminHtml(s.sector)}</td><td>${escapeAdminHtml(s.studyType)}</td><td>${escapeAdminHtml(s.gender)}</td><td>${escapeAdminHtml(s.school1Name)}</td><td>${escapeAdminHtml(s.school2Name)}</td><td>${escapeAdminHtml(s.school3Name)}</td><td class="no-export" style="white-space:nowrap;">${actionsHtml}</td></tr>`;
+                    ? `<div class="admin-action-btns"><button type="button" onclick="openEditStudentModal('${keyAttr}')" style="background:#1976d2; color:#fff; border:none; padding:3px 6px; border-radius:4px; cursor:pointer; font-size:0.74rem;">✏️ تعديل</button><button type="button" onclick="deleteSingleStudent('${keyAttr}')" style="background:#c62828; color:#fff; border:none; padding:3px 6px; border-radius:4px; cursor:pointer; font-size:0.74rem;">🗑️ حذف</button></div>`
+                    : '<span style="color:#999; font-size:0.78rem;">غير متزامن</span>';
+                return `<tr><td>${i + 1}</td><td>${escapeAdminHtml(s.name)}</td><td>${escapeAdminHtml(s.code)}</td><td>${escapeAdminHtml(s.university)}</td><td>${escapeAdminHtml(s.college)}</td><td>${escapeAdminHtml(s.department)}</td><td>${escapeAdminHtml(s.sector)}</td><td>${escapeAdminHtml(s.studyType)}</td><td>${escapeAdminHtml(s.gender)}</td><td>${escapeAdminHtml(s.school1Name)}</td><td>${escapeAdminHtml(s.school2Name)}</td><td>${escapeAdminHtml(s.school3Name)}</td><td class="no-export">${actionsHtml}</td></tr>`;
             }).join('');
             tbody.innerHTML = rowsHtml;
         };
