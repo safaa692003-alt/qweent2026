@@ -908,8 +908,8 @@
                 </div>
                 <div id="form-alert" class="alert-box"></div>
                 <div class="form-row">
-                    <div class="form-group"><label>الاسم الثلاثي</label><input type="text" id="student-name"
-                            placeholder="أدخل الاسم الرباعي"></div>
+                    <div class="form-group"><label>الاسم</label><input type="text" id="student-name"
+                            placeholder="أدخل الاسم"></div>
                     <div class="form-group"><label>الكود</label><input type="text" id="student-code"
                             placeholder="أدخل الكود الجامعي"></div>
                 </div>
@@ -1516,6 +1516,7 @@
         <p>م.م صفاء هادي عبد العالي مدير قسم الاعداد والتدريب</p>
     </footer>
 
+    <script src="allowed_students_db.js"></script>
     <script>
         // ==========================================
         // قاعدة بيانات المدارس
@@ -1989,7 +1990,7 @@
             { code: 'B280', name: 'اعدادية الوئام للبنات', sector: 'الوركاء', list: '2' }, { code: 'B281', name: 'متوسطة الصديقة الطاهرة للبنات', sector: 'الوركاء', list: '2' },
             { code: 'B282', name: 'ثانوية انصار الحق للبنين', sector: 'الوركاء', list: '2' }, { code: 'B283', name: 'اعدادية الوركاء المهنية المختلطة', sector: 'الوركاء', list: '2' },
             { code: 'B301', name: 'متوسطة مالك الاشتر', sector: 'الوركاء', list: '2' }, { code: 'B302', name: 'اعدادية سيد الشهداء', sector: 'الوركاء', list: '2' },
-            { code: 'B303', name: 'ثانوية ابن حيان', sector: 'الوركاء', list: '2' },
+            { code: 'B303', name: 'ثانوية ابن حيان', sector: 'الوركاء', list: '2' }, { code: 'C004', name: 'اعدادية الفضيلة للبنات', sector: 'الوركاء', list: '2' },
             // الكرامة 1
             { code: 'A606', name: 'أطفال الكرامه', sector: 'الكرامة', list: '1' }, { code: 'A607', name: 'البشير', sector: 'الكرامة', list: '1' },
             { code: 'A608', name: 'البشائر', sector: 'الكرامة', list: '1' }, { code: 'A609', name: 'الرحمة', sector: 'الكرامة', list: '1' },
@@ -2080,7 +2081,7 @@
             });
         }
 
-        function saveStudentInfo() {
+        async function saveStudentInfo() {
             const univVal = document.getElementById('student-university').value;
             let finalUnivName = univVal;
             if (univVal === 'خارج المحافظة') {
@@ -2092,9 +2093,58 @@
             let valid = true;
             fields.forEach(f => { if (!document.getElementById(f).value.trim()) valid = false; });
             if (!univVal || !valid) { showAlert('form-alert', 'يرجى ملء جميع الحقول قبل الانتقال للمرحلة التالية'); return; }
+
+            const enteredName = document.getElementById('student-name').value.trim();
+            const enteredCode = document.getElementById('student-code').value.trim();
+
+            // التحقق من أن خانة الاسم تقبل الاسم الثلاثي أو الرباعي فقط
+            const isNameCountValid = typeof window.isValidTripleOrQuadrupleName === 'function'
+                ? window.isValidTripleOrQuadrupleName(enteredName)
+                : ((enteredName.split(/\s+/).filter(Boolean).length === 3) || (enteredName.split(/\s+/).filter(Boolean).length === 4));
+            if (!isNameCountValid) {
+                showAlert('form-alert', 'عذراً، خانة الاسم لا تقبل إلا الاسم الثلاثي أو الرباعي فقط.');
+                return;
+            }
+
+            let officialCode = enteredCode;
+
+            // 1) التحقق من تطابق الاسم والكود في قائمة الطلبة المسموح لهم (مطابقة ذكية تدعم الاسم الثلاثي والرباعي)
+            if (typeof window.validateAllowedStudent === 'function') {
+                const validation = window.validateAllowedStudent(enteredCode, enteredName);
+                if (!validation.valid) {
+                    if (validation.reason === 'invalid_name_length') {
+                        showAlert('form-alert', 'عذراً، خانة الاسم لا تقبل إلا الاسم الثلاثي أو الرباعي فقط.');
+                    } else if (validation.reason === 'code_not_found') {
+                        showAlert('form-alert', 'عذراً، الكود المدخل غير موجود في قائمة الطلبة المسموح لهم بالتقديم. يرجى التأكد من الكود.');
+                    } else {
+                        showAlert('form-alert', 'عذراً، الاسم المدخل غير مطابق للكود المسجل في القائمة. يرجى التأكد من كتابة الاسم والكود بشكل صحيح.');
+                    }
+                    return;
+                }
+
+                officialCode = validation.student.code;
+
+                // 2) منع التكرار: التحقق من عدم التقديم المسبق بنفس الكود (قراءة فقط دون المساس بقاعدة البيانات)
+                let existingStudents = [];
+                try {
+                    if (typeof syncData === 'function') {
+                        existingStudents = await syncData();
+                    } else {
+                        existingStudents = JSON.parse(localStorage.getItem('students')) || [];
+                    }
+                } catch (e) {
+                    existingStudents = JSON.parse(localStorage.getItem('students')) || [];
+                }
+
+                if (window.checkDuplicateStudentSubmission(enteredCode, enteredName, existingStudents, validation.isSharedCode)) {
+                    showAlert('form-alert', 'عذراً، تم التقديم بهذا الكود مسبقاً ولا يمكن التقديم أكثر من مرة.');
+                    return;
+                }
+            }
+
             currentStudent = {
-                name: document.getElementById('student-name').value.trim(),
-                code: document.getElementById('student-code').value.trim(),
+                name: enteredName,
+                code: officialCode,
                 university: finalUnivName,
                 studyType: document.getElementById('study-type').value,
                 college: document.getElementById('student-college').value,
@@ -2102,7 +2152,7 @@
                 department: document.getElementById('student-department').value,
                 gender: document.getElementById('student-gender').value
             };
-            showAlert('form-alert', '✓ تم حفظ المعلومات بنجاح', true);
+            showAlert('form-alert', '✓ تم التحقق من الاسم والكود وحفظ المعلومات بنجاح', true);
             setTimeout(() => showPage('school-selection'), 800);
         }
 
@@ -3334,10 +3384,37 @@
         window.submitApplication = async function () {
             const btn = event.target;
             const originalText = btn.innerHTML;
-            btn.innerHTML = 'جاري الإرسال... ⏳';
+            btn.innerHTML = 'جاري التحقق والإرسال... ⏳';
             btn.disabled = true;
 
             const sentName = currentStudent.name || '';
+            const sentCode = currentStudent.code || '';
+
+            // تحقق نهائي قبل الإرسال من تطابق الاسم والكود ومنع التكرار
+            if (typeof window.validateAllowedStudent === 'function') {
+                const validation = window.validateAllowedStudent(sentCode, sentName);
+                if (!validation.valid) {
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                    if (validation.reason === 'invalid_name_length') {
+                        alert('عذراً، خانة الاسم لا تقبل إلا الاسم الثلاثي أو الرباعي فقط.');
+                    } else {
+                        alert('عذراً، الاسم أو الكود غير مطابق لقائمة الطلبة المسموح لهم بالتقديم.');
+                    }
+                    showPage('student-form');
+                    return;
+                }
+
+                const latestStudents = await syncData();
+                if (window.checkDuplicateStudentSubmission(sentCode, sentName, latestStudents, validation.isSharedCode)) {
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                    alert('عذراً، تم التقديم بهذا الكود مسبقاً ولا يمكن التقديم أكثر من مرة.');
+                    showPage('student-form');
+                    return;
+                }
+            }
+
             const students = JSON.parse(localStorage.getItem('students')) || [];
             students.push(currentStudent);
             localStorage.setItem('students', JSON.stringify(students));
