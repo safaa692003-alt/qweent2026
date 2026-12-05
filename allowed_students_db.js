@@ -2328,6 +2328,7 @@ window.ALLOWED_STUDENTS_DB = [
     { code: 'SEN0245', name: 'زينب جاسم محمد شراد' },
     { code: 'SEN0248', name: 'زينب حاكم شخير حسين' },
     { code: 'SEN0251', name: 'ساجد حيدر كاظم فزع' },
+    { code: 'SENC251', name: 'ساجد حيدر كاظم فزع' },
     { code: 'SEN0254', name: 'ساجدة نيسان نعاس عباس' },
     { code: 'SEN0257', name: 'سارة علي سلمان حسن' },
     { code: 'SEN0260', name: 'سارة علي عبد وناس' },
