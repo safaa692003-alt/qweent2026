@@ -1349,7 +1349,10 @@
                             <input type="text" id="allowed-single-name" placeholder="أدخل اسم الطالب الكامل">
                         </div>
                     </div>
-                    <button type="button" class="btn btn-green" id="allowed-single-add-btn" onclick="window.addSingleAllowedStudent()">➕ إضافة الاسم والكود</button>
+                    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-blue" onclick="window.verifySingleAllowedStudent()">🔍 تحقق من عدم التكرار</button>
+                        <button type="button" class="btn btn-green" id="allowed-single-add-btn" onclick="window.addSingleAllowedStudent()">➕ إضافة الاسم والكود</button>
+                    </div>
                 </div>
 
                 <div style="background:#f8f9fa; padding:1rem; border-radius:8px; border:1px solid #e0e6ed; margin-bottom:1rem;">
@@ -1359,6 +1362,7 @@
                     </p>
                     <textarea id="allowed-bulk-text" rows="5" placeholder="مثال:&#10;JTA-709    اكرم احمد عبد الساده صالح&#10;محمد قاسم عبد الزهرة غالي    KLM-817" style="width:100%; padding:0.75rem; border:1px solid #ccc; border-radius:6px; font-family:inherit; font-size:0.92rem; resize:vertical; margin-bottom:0.7rem;"></textarea>
                     <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-blue" onclick="window.verifyBulkAllowedStudents()">🔍 تحقق قبل الإضافة</button>
                         <button type="button" class="btn btn-green" id="allowed-bulk-add-btn" onclick="window.addBulkAllowedStudents()">📥 إضافة جميع الأسماء دفعة واحدة</button>
                         <button type="button" class="btn btn-gold" onclick="document.getElementById('allowed-bulk-text').value=''">مسح النص</button>
                     </div>
