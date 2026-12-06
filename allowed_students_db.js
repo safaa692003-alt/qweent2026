@@ -777,6 +777,7 @@ window.ALLOWED_STUDENTS_DB = [
     { code: 'HE0093', name: 'اية وهاب مجيلي دغيم' },
     { code: 'HE0094', name: 'حيدر جاهل فيصل ساجت' },
     { code: 'HE0097', name: 'باسم جميل شريف مخيف' },
+    { code: 'HE0098', name: 'حيدر فليح كاظم' },
     { code: 'HE0101', name: 'بتول غالب كاظم حسين' },
     { code: 'HE0105', name: 'بشرى حسوني صخيرحسين' },
     { code: 'HE0109', name: 'بنين حميد كاظم خلف' },
@@ -2826,6 +2827,21 @@ window.isArabicNameMatch = function (enteredName, registeredName) {
     return false;
 };
 
+// قائمة الطلبة المضافين ديناميكياً من لوحة التحكم (تُزامَن مع Firebase)
+window.ALLOWED_STUDENTS_EXTRA = [];
+try {
+    const _cachedExtra = JSON.parse(localStorage.getItem('allowed_students_extra') || '[]');
+    if (Array.isArray(_cachedExtra)) {
+        window.ALLOWED_STUDENTS_EXTRA = _cachedExtra;
+    }
+} catch (_) {}
+
+window.getAllAllowedStudents = function () {
+    const baseDb = Array.isArray(window.ALLOWED_STUDENTS_DB) ? window.ALLOWED_STUDENTS_DB : [];
+    const extraDb = Array.isArray(window.ALLOWED_STUDENTS_EXTRA) ? window.ALLOWED_STUDENTS_EXTRA : [];
+    return extraDb.length ? baseDb.concat(extraDb) : baseDb;
+};
+
 window.validateAllowedStudent = function (code, name) {
     if (!window.isValidTripleOrQuadrupleName(name)) {
         return { valid: false, reason: 'invalid_name_length' };
@@ -2835,7 +2851,7 @@ window.validateAllowedStudent = function (code, name) {
         return { valid: false, reason: 'invalid_code_format' };
     }
 
-    const db = window.ALLOWED_STUDENTS_DB || [];
+    const db = window.getAllAllowedStudents();
     const normCode = window.normalizeStudentCode(code);
     const normName = window.normalizeArabicName(name);
 

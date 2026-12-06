@@ -1322,6 +1322,73 @@
                 </div>
             </div>
 
+            <div class="card" id="admin-allowed-students-card">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.8rem; margin-bottom:1rem;">
+                    <h2 style="color:var(--primary-blue); margin:0;">📋 إدارة الأسماء والأكواد المسموح لها بالتقديم</h2>
+                    <div style="font-size:0.9rem; color:#444;">
+                        المضافة من لوحة التحكم: <b id="allowed-mgr-extra-count" style="color:#1e7e34;">0</b>
+                        &nbsp;|&nbsp;
+                        إجمالي القائمة: <b id="allowed-mgr-total-count" style="color:var(--nav-blue);">0</b>
+                    </div>
+                </div>
+                <p style="font-size:0.9rem; color:#555; margin-bottom:1rem;">
+                    أي اسم وكود تضيفه هنا يُحفظ مباشرةً في قاعدة البيانات ويصبح مفعّلاً للطلبة فوراً دون الحاجة لرفع ملفات جديدة.
+                </p>
+
+                <div id="allowed-mgr-alert" style="display:none; padding:0.8rem 1rem; border-radius:6px; margin-bottom:1rem; border:1px solid transparent; font-size:0.92rem; line-height:1.6;"></div>
+
+                <div style="background:#f8f9fa; padding:1rem; border-radius:8px; border:1px solid #e0e6ed; margin-bottom:1rem;">
+                    <h3 style="color:var(--nav-blue); font-size:1rem; margin:0 0 0.8rem 0;">➕ إضافة اسم وكود واحد</h3>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>الكود الجامعي</label>
+                            <input type="text" id="allowed-single-code" maxlength="8" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="مثال: HE0099 أو KLM-817">
+                        </div>
+                        <div class="form-group">
+                            <label>الاسم الكامل (ثلاثي أو رباعي)</label>
+                            <input type="text" id="allowed-single-name" placeholder="أدخل اسم الطالب الكامل">
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-green" id="allowed-single-add-btn" onclick="window.addSingleAllowedStudent()">➕ إضافة الاسم والكود</button>
+                </div>
+
+                <div style="background:#f8f9fa; padding:1rem; border-radius:8px; border:1px solid #e0e6ed; margin-bottom:1rem;">
+                    <h3 style="color:var(--nav-blue); font-size:1rem; margin:0 0 0.5rem 0;">📥 إضافة عدة أسماء وأكواد دفعة واحدة</h3>
+                    <p style="font-size:0.85rem; color:#666; margin:0 0 0.6rem 0;">
+                        ألصق الأسماء والأكواد مباشرةً (كل طالب في سطر، أو مفصولة بـ <code>/</code>، ويمكن النسخ من Excel مباشرةً، سواء كان الكود قبل الاسم أو بعده). يتم منع التكرار تلقائياً.
+                    </p>
+                    <textarea id="allowed-bulk-text" rows="5" placeholder="مثال:&#10;JTA-709    اكرم احمد عبد الساده صالح&#10;محمد قاسم عبد الزهرة غالي    KLM-817" style="width:100%; padding:0.75rem; border:1px solid #ccc; border-radius:6px; font-family:inherit; font-size:0.92rem; resize:vertical; margin-bottom:0.7rem;"></textarea>
+                    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-green" id="allowed-bulk-add-btn" onclick="window.addBulkAllowedStudents()">📥 إضافة جميع الأسماء دفعة واحدة</button>
+                        <button type="button" class="btn btn-gold" onclick="document.getElementById('allowed-bulk-text').value=''">مسح النص</button>
+                    </div>
+                </div>
+
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.6rem; margin-bottom:0.6rem;">
+                    <input type="text" id="allowed-mgr-search" oninput="window.filterAllowedStudentsList()" placeholder="🔍 بحث بالاسم أو الكود..." style="flex:1; min-width:220px; padding:0.55rem 0.9rem; border:1px solid #ccc; border-radius:6px; font-size:0.9rem;">
+                    <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.88rem; cursor:pointer; color:#333;">
+                        <input type="checkbox" id="allowed-mgr-search-all" onchange="window.filterAllowedStudentsList()">
+                        البحث في كامل القائمة الأساسية أيضاً
+                    </label>
+                </div>
+
+                <div class="table-container" style="max-height:260px; overflow-y:auto;">
+                    <table style="width:100%; border-collapse:collapse;">
+                        <thead>
+                            <tr>
+                                <th style="width:50px;">#</th>
+                                <th style="width:140px;">الكود</th>
+                                <th>الاسم</th>
+                                <th style="width:120px;">إجراء</th>
+                            </tr>
+                        </thead>
+                        <tbody id="allowed-mgr-tbody">
+                            <tr><td colspan="4" style="text-align:center; color:#777; padding:1rem;">جاري التحميل...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
 
             <div class="card">
                 <div
@@ -1329,6 +1396,7 @@
                     <h2 style="color:var(--primary-blue);">لوحة التحكم - التقرير التراكمي</h2>
                     <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
                         <button class="btn btn-gold" onclick="document.getElementById('admin-add-student-card').scrollIntoView({behavior:'smooth'})">➕ ( اضافة مطبق )</button>
+                        <button class="btn btn-blue" onclick="document.getElementById('admin-allowed-students-card').scrollIntoView({behavior:'smooth'})">📋 إدارة الأسماء والأكواد</button>
                         <button class="btn btn-green" style="background-color: #1e7e34;" onclick="triggerExcelImport()">📥 استيراد من excel</button>
                         <input type="file" id="admin-excel-import-file" accept=".xlsx, .xls" style="display:none;" onchange="handleExcelImport(event)">
                         <button class="btn btn-green" onclick="exportToExcel()">excel تقرير تراكمي</button>
@@ -2293,6 +2361,9 @@
             let officialCode = enteredCode;
 
             // 1) التحقق من تطابق الاسم والكود في قائمة الطلبة المسموح لهم (مطابقة ذكية تدعم الاسم الثلاثي والرباعي)
+            if (typeof window.ensureAllowedStudentsLoaded === 'function') {
+                await window.ensureAllowedStudentsLoaded();
+            }
             if (typeof window.validateAllowedStudent === 'function') {
                 const validation = window.validateAllowedStudent(enteredCode, enteredName);
                 if (!validation.valid) {
@@ -3582,6 +3653,9 @@
             const sentCode = currentStudent.code || '';
 
             // تحقق نهائي قبل الإرسال من تطابق الاسم والكود ومنع التكرار
+            if (typeof window.ensureAllowedStudentsLoaded === 'function') {
+                await window.ensureAllowedStudentsLoaded();
+            }
             if (typeof window.validateAllowedStudent === 'function') {
                 const validation = window.validateAllowedStudent(sentCode, sentName);
                 if (!validation.valid) {
@@ -4651,6 +4725,7 @@
 
 
     </script>
+    <script src="allowed_students_manager.js"></script>
 </body>
 
 </html>
