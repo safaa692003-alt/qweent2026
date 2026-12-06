@@ -6,6 +6,8 @@
     const LS_KEY = 'allowed_students_extra';
     let _loadedFromFirebase = false;
     let _loadPromise = null;
+    let _pendingExcelAnalysis = null;
+    let _pendingExcelFileName = '';
 
     function getFirebaseDb() {
         if (typeof db !== 'undefined' && db && typeof db.ref === 'function') return db;
@@ -392,28 +394,119 @@
         }
     };
 
-    function analyzeBulkBatch(rawText) {
-        const parsed = parseBulkAllowedText(rawText);
+    function isHeaderRow(cells) {
+        const joined = cells.map(c => String(c || '').trim().toLowerCase()).join(' ');
+        if (!joined) return true;
+        const hasCodeToken = cells.some(c => /^[A-Za-z]{2,3}-?[0-9٠-٩]{3,5}$/.test(String(c || '').trim()));
+        if (hasCodeToken) return false;
+        return /(كود|الكود|\bcode\b|\bcod\b|الاسم|اسم الطالب|الثلاثي|الرباعي|التسلسل)/.test(joined);
+    }
+
+    // قراءة صفوف ملف Excel واستخراج (الكود + الاسم) تلقائياً بأي ترتيب للأعمدة
+    function parseExcelRows(rows) {
+        const results = [];
+        const codeExactRegex = /^[A-Za-z]{2,3}-?[0-9٠-٩]{3,5}$/;
+        const codeInlineRegex = /[A-Za-z]{2,3}-?[0-9٠-٩]{3,5}/;
+
+        (rows || []).forEach((row, idx) => {
+            if (!Array.isArray(row)) return;
+            const nonEmpty = row
+                .map(c => String(c == null ? '' : c).trim())
+                .filter(Boolean);
+            if (nonEmpty.length === 0) return;
+
+            // تخطي صف العناوين (مثل: كود | اسم الطالب)
+            if (idx < 3 && isHeaderRow(nonEmpty)) return;
+
+            const rowNum = idx + 1;
+            let code = '';
+            let codeCellIdx = -1;
+
+            for (let i = 0; i < nonEmpty.length; i++) {
+                const candidate = cleanDisplayCode(nonEmpty[i]);
+                if (codeExactRegex.test(candidate)) {
+                    code = candidate;
+                    codeCellIdx = i;
+                    break;
+                }
+            }
+
+            let name = '';
+            if (codeCellIdx !== -1) {
+                // البحث عن خلية الاسم العربي (تجاهل الأرقام التسلسلية)
+                const arabicCells = nonEmpty.filter((cell, i) => i !== codeCellIdx && /[\u0600-\u06FF]/.test(cell));
+                if (arabicCells.length > 0) {
+                    // اختيار أطول نص عربي في الصف (اسم الطالب)
+                    arabicCells.sort((a, b) => b.length - a.length);
+                    name = cleanDisplayName(arabicCells[0]);
+                }
+            } else if (nonEmpty.length === 1) {
+                // في حال كان الاسم والكود مدمجين في خلية واحدة
+                const m = nonEmpty[0].match(codeInlineRegex);
+                if (m) {
+                    code = cleanDisplayCode(m[0]);
+                    name = cleanDisplayName(nonEmpty[0].slice(0, m.index) + ' ' + nonEmpty[0].slice(m.index + m[0].length));
+                }
+            }
+
+            const rawPreview = nonEmpty.join(' | ');
+            if (!code || !isValidCode(code)) {
+                results.push({
+                    raw: rawPreview,
+                    lineNum: rowNum,
+                    code,
+                    name,
+                    ok: false,
+                    error: 'لم يتم العثور على كود جامعي صالح في هذا الصف'
+                });
+                return;
+            }
+
+            if (name.split(/\s+/).filter(Boolean).length < 2) {
+                results.push({
+                    raw: rawPreview,
+                    lineNum: rowNum,
+                    code,
+                    name,
+                    ok: false,
+                    error: 'الاسم ناقص أو غير موجود في هذا الصف'
+                });
+                return;
+            }
+
+            results.push({
+                raw: rawPreview,
+                lineNum: rowNum,
+                code,
+                name,
+                ok: true
+            });
+        });
+
+        return results;
+    }
+
+    function analyzeParsedItems(parsed) {
         const toAdd = [];
         const skippedDup = [];
         const invalidRows = [];
         const seenCodesInBatch = new Set();
         const seenNamesInBatch = new Set();
 
-        parsed.forEach(item => {
+        (parsed || []).forEach(item => {
             if (!item.ok) {
-                invalidRows.push(`سطر ${item.lineNum}: "${escapeHtml(item.raw)}" (${escapeHtml(item.error)})`);
+                invalidRows.push(`صف ${item.lineNum}: "${escapeHtml(item.raw)}" (${escapeHtml(item.error)})`);
                 return;
             }
             const nc = normCode(item.code);
             const nn = normName(item.name);
 
             if (seenCodesInBatch.has(nc)) {
-                skippedDup.push(`<b>${escapeHtml(item.code)}</b> — ${escapeHtml(item.name)} (الكود مكرر داخل النص)`);
+                skippedDup.push(`<b>${escapeHtml(item.code)}</b> — ${escapeHtml(item.name)} (الكود مكرر داخل الملف)`);
                 return;
             }
             if (seenNamesInBatch.has(nn)) {
-                skippedDup.push(`<b>${escapeHtml(item.code)}</b> — ${escapeHtml(item.name)} (الاسم مكرر داخل النص)`);
+                skippedDup.push(`<b>${escapeHtml(item.code)}</b> — ${escapeHtml(item.name)} (الاسم مكرر داخل الملف)`);
                 return;
             }
             const dup = findExistingEntry(item.code, item.name);
@@ -426,7 +519,177 @@
             toAdd.push({ code: item.code, name: item.name });
         });
 
-        return { parsed, toAdd, skippedDup, invalidRows };
+        return { parsed: parsed || [], toAdd, skippedDup, invalidRows };
+    }
+
+    function updateExcelUiState(fileName, analysis) {
+        const statusEl = document.getElementById('allowed-excel-file-info');
+        const saveBtn = document.getElementById('allowed-excel-save-btn');
+        if (statusEl) {
+            if (!fileName || !analysis) {
+                statusEl.textContent = 'لم يتم اختيار ملف بعد.';
+                statusEl.style.color = '#666';
+            } else {
+                statusEl.innerHTML = `📄 الملف: <b>${escapeHtml(fileName)}</b> — جاهز للإضافة: <b style="color:#1e7e34;">${analysis.toAdd.length}</b> | مكرر: <b style="color:#b26a00;">${analysis.skippedDup.length}</b> | أخطاء: <b style="color:#c62828;">${analysis.invalidRows.length}</b>`;
+                statusEl.style.color = '#222';
+            }
+        }
+        if (saveBtn) {
+            saveBtn.disabled = !(analysis && analysis.toAdd.length > 0);
+            saveBtn.textContent = (analysis && analysis.toAdd.length > 0)
+                ? `📥 اعتماد وإضافة (${analysis.toAdd.length}) طالب من Excel`
+                : '📥 اعتماد وإضافة الجاهز من Excel';
+        }
+    }
+
+    window.triggerAllowedExcelUpload = function () {
+        const input = document.getElementById('allowed-excel-file');
+        if (input) {
+            input.value = '';
+            input.click();
+        }
+    };
+
+    window.handleAllowedExcelFile = async function (event) {
+        const file = event && event.target && event.target.files ? event.target.files[0] : null;
+        if (!file) return;
+
+        if (typeof XLSX === 'undefined') {
+            showManagerAlert('❌ مكتبة قراءة ملفات Excel (XLSX) غير محمّلة.', 'error');
+            return;
+        }
+
+        try {
+            const buffer = await file.arrayBuffer();
+            const workbook = XLSX.read(new Uint8Array(buffer), { type: 'array' });
+            let allRows = [];
+            workbook.SheetNames.forEach(sheetName => {
+                const ws = workbook.Sheets[sheetName];
+                const sheetRows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+                allRows = allRows.concat(sheetRows);
+            });
+
+            await window.ensureAllowedStudentsLoaded();
+            const parsed = parseExcelRows(allRows);
+            const analysis = analyzeParsedItems(parsed);
+
+            _pendingExcelAnalysis = analysis;
+            _pendingExcelFileName = file.name;
+            updateExcelUiState(file.name, analysis);
+
+            if (parsed.length === 0) {
+                showManagerAlert('⚠️ الملف فارغ أو لا يحتوي على صفوف بيانات صالحة.', 'warn');
+                return;
+            }
+
+            let msg = `🔍 نتيجة فحص الملف <b>${escapeHtml(file.name)}</b>: جاهز للإضافة <b>${analysis.toAdd.length}</b> | مكرر <b>${analysis.skippedDup.length}</b> | أخطاء <b>${analysis.invalidRows.length}</b>`;
+            if (analysis.skippedDup.length) {
+                msg += `<br><br>⚠️ <b>المكررات التي سيتم تجاهلها (${analysis.skippedDup.length}):</b><br>• ${analysis.skippedDup.slice(0, 10).join('<br>• ')}${analysis.skippedDup.length > 10 ? `<br>... و ${analysis.skippedDup.length - 10} أخرى` : ''}`;
+            }
+            if (analysis.invalidRows.length) {
+                msg += `<br><br>❌ <b>صفوف بها أخطاء (${analysis.invalidRows.length}):</b><br>• ${analysis.invalidRows.slice(0, 10).join('<br>• ')}${analysis.invalidRows.length > 10 ? `<br>... و ${analysis.invalidRows.length - 10} أخرى` : ''}`;
+            }
+            if (analysis.toAdd.length > 0) {
+                msg += `<br><br>اضغط زر <b>«اعتماد وإضافة (${analysis.toAdd.length}) طالب من Excel»</b> لحفظهم وتفعيلهم فوراً.`;
+            }
+            showManagerAlert(msg, analysis.invalidRows.length ? 'error' : (analysis.skippedDup.length ? 'warn' : 'success'));
+        } catch (err) {
+            console.error('handleAllowedExcelFile error:', err);
+            _pendingExcelAnalysis = null;
+            _pendingExcelFileName = '';
+            updateExcelUiState('', null);
+            showManagerAlert('❌ تعذر قراءة ملف Excel: ' + escapeHtml(err && err.message ? err.message : err), 'error');
+        }
+    };
+
+    window.saveAllowedExcelStudents = async function () {
+        if (!_pendingExcelAnalysis || !_pendingExcelAnalysis.toAdd.length) {
+            showManagerAlert('يرجى اختيار ملف Excel يحتوي على أسماء جديدة أولاً.', 'warn');
+            return;
+        }
+
+        await window.ensureAllowedStudentsLoaded();
+        // إعادة التحقق لحظة الحفظ لضمان عدم حدوث أي تكرار
+        const freshAnalysis = analyzeParsedItems(_pendingExcelAnalysis.parsed);
+        const { toAdd, skippedDup, invalidRows } = freshAnalysis;
+
+        if (toAdd.length === 0) {
+            _pendingExcelAnalysis = null;
+            _pendingExcelFileName = '';
+            updateExcelUiState('', null);
+            showManagerAlert('⚠️ جميع الأسماء في الملف أصبحت موجودة مسبقاً ولم يُضف أي سجل جديد.', 'warn');
+            return;
+        }
+
+        const fbDb = getFirebaseDb();
+        if (!fbDb) {
+            showManagerAlert('تعذر الاتصال بقاعدة البيانات Firebase.', 'error');
+            return;
+        }
+
+        const saveBtn = document.getElementById('allowed-excel-save-btn');
+        if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = '⏳ جاري الحفظ في قاعدة البيانات...'; }
+
+        try {
+            const updates = {};
+            const now = new Date().toISOString();
+            toAdd.forEach(item => {
+                const newKey = fbDb.ref(FB_NODE).push().key;
+                updates[`${FB_NODE}/${newKey}`] = {
+                    code: item.code,
+                    name: item.name,
+                    addedAt: now
+                };
+            });
+            await fbDb.ref().update(updates);
+
+            const savedFileName = _pendingExcelFileName;
+            _pendingExcelAnalysis = null;
+            _pendingExcelFileName = '';
+            updateExcelUiState('', null);
+
+            let msg = `✅ تمت إضافة <b>${toAdd.length}</b> طالب جديد من الملف <b>${escapeHtml(savedFileName)}</b> وتفعيلهم فوراً في التطبيق.`;
+            if (skippedDup.length) {
+                msg += `<br>⚠️ تم تجاهل <b>${skippedDup.length}</b> سجل مكرر.`;
+            }
+            if (invalidRows.length) {
+                msg += `<br>❌ تم تخطي <b>${invalidRows.length}</b> صف لوجود خطأ في الصيغة.`;
+            }
+            showManagerAlert(msg, invalidRows.length ? 'warn' : 'success');
+        } catch (err) {
+            console.error('saveAllowedExcelStudents error:', err);
+            showManagerAlert('❌ تعذر حفظ الدفعة في Firebase: ' + escapeHtml(err && err.message ? err.message : err), 'error');
+            updateExcelUiState(_pendingExcelFileName, _pendingExcelAnalysis);
+        }
+    };
+
+    window.clearAllowedExcelSelection = function () {
+        _pendingExcelAnalysis = null;
+        _pendingExcelFileName = '';
+        const input = document.getElementById('allowed-excel-file');
+        if (input) input.value = '';
+        updateExcelUiState('', null);
+        const alertEl = document.getElementById('allowed-mgr-alert');
+        if (alertEl) alertEl.style.display = 'none';
+    };
+
+    window.downloadAllowedExcelTemplate = function () {
+        if (typeof XLSX === 'undefined') {
+            showManagerAlert('❌ مكتبة Excel غير محمّلة.', 'error');
+            return;
+        }
+        const ws = XLSX.utils.aoa_to_sheet([
+            ['الكود', 'اسم الطالب'],
+            ['HE0901', 'مثال اسم الطالب الرباعي'],
+            ['KLM-902', 'مثال اسم طالب آخر']
+        ]);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'الطلبة');
+        XLSX.writeFile(wb, 'نموذج_اضافة_الاسماء_والاكواد.xlsx');
+    };
+
+    function analyzeBulkBatch(rawText) {
+        return analyzeParsedItems(parseBulkAllowedText(rawText));
     }
 
     // التحقق من دفعة أسماء وأكواد قبل الإضافة (بدون حفظ)
@@ -526,8 +789,10 @@
 
     window.filterAllowedStudentsList = renderAllowedStudentsList;
 
-    // تصدير دالة التحليل للاختبار إن لزم
+    // تصدير دوال التحليل للاختبار إن لزم
     window._parseBulkAllowedText = parseBulkAllowedText;
+    window._parseExcelRows = parseExcelRows;
+    window._analyzeParsedItems = analyzeParsedItems;
 
     // تفعيل المزامنة والعرض فور جاهزية الصفحة
     if (document.readyState === 'loading') {

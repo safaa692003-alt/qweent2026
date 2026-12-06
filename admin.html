@@ -1012,15 +1012,19 @@
                 </div>
 
                 <div style="background:#f8f9fa; padding:1rem; border-radius:8px; border:1px solid #e0e6ed; margin-bottom:1rem;">
-                    <h3 style="color:var(--nav-blue); font-size:1rem; margin:0 0 0.5rem 0;">📥 إضافة عدة أسماء وأكواد دفعة واحدة</h3>
-                    <p style="font-size:0.85rem; color:#666; margin:0 0 0.6rem 0;">
-                        ألصق الأسماء والأكواد مباشرةً (كل طالب في سطر، أو مفصولة بـ <code>/</code>، ويمكن النسخ من Excel مباشرةً، سواء كان الكود قبل الاسم أو بعده). يتم منع التكرار تلقائياً.
+                    <h3 style="color:var(--nav-blue); font-size:1rem; margin:0 0 0.5rem 0;">📊 إضافة مجموعة أسماء وأكواد من ملف Excel</h3>
+                    <p style="font-size:0.85rem; color:#666; margin:0 0 0.7rem 0;">
+                        اختر ملف Excel (<code>.xlsx</code> أو <code>.xls</code>) يحتوي على عمود الكود وعمود الاسم بأي ترتيب. يتم فحص الملف تلقائياً للتحقق من عدم التكرار (بالكود والاسم) قبل الحفظ.
                     </p>
-                    <textarea id="allowed-bulk-text" rows="5" placeholder="مثال:&#10;JTA-709    اكرم احمد عبد الساده صالح&#10;محمد قاسم عبد الزهرة غالي    KLM-817" style="width:100%; padding:0.75rem; border:1px solid #ccc; border-radius:6px; font-family:inherit; font-size:0.92rem; resize:vertical; margin-bottom:0.7rem;"></textarea>
+                    <input type="file" id="allowed-excel-file" accept=".xlsx,.xls,.csv" style="display:none;" onchange="window.handleAllowedExcelFile(event)">
+                    <div id="allowed-excel-file-info" style="background:#fff; border:1px dashed #b0bec5; border-radius:6px; padding:0.65rem 0.9rem; margin-bottom:0.75rem; font-size:0.9rem; color:#666;">
+                        لم يتم اختيار ملف بعد.
+                    </div>
                     <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-                        <button type="button" class="btn btn-blue" onclick="window.verifyBulkAllowedStudents()">🔍 تحقق قبل الإضافة</button>
-                        <button type="button" class="btn btn-green" id="allowed-bulk-add-btn" onclick="window.addBulkAllowedStudents()">📥 إضافة جميع الأسماء دفعة واحدة</button>
-                        <button type="button" class="btn btn-gold" onclick="document.getElementById('allowed-bulk-text').value=''">مسح النص</button>
+                        <button type="button" class="btn btn-blue" onclick="window.triggerAllowedExcelUpload()">📂 اختيار وفحص ملف Excel</button>
+                        <button type="button" class="btn btn-green" id="allowed-excel-save-btn" onclick="window.saveAllowedExcelStudents()" disabled>📥 اعتماد وإضافة الجاهز من Excel</button>
+                        <button type="button" class="btn btn-gold" onclick="window.downloadAllowedExcelTemplate()">📄 تحميل نموذج Excel</button>
+                        <button type="button" class="btn btn-gold" style="background:#eceff1; color:#333;" onclick="window.clearAllowedExcelSelection()">مسح</button>
                     </div>
                 </div>
 
