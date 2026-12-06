@@ -2393,7 +2393,7 @@
             const normalizedDept = getNormalizedDepartment(department);
             let schoolsInSector;
 
-            if (normalizedDept === 'اللغة الانكليزية') {
+            if (college !== 'التربية الاساسية' && normalizedDept === 'اللغة الانكليزية') {
                 schoolsInSector = SCHOOLS_DB.filter(s => s.sector === sector);
             } else {
                 const listType = (college === 'التربية الاساسية') ? '1' : '2';
@@ -4374,7 +4374,7 @@
                 if (!sector || schoolsDb.length === 0) return;
 
                 let filteredSchools;
-                if (normDept === 'اللغة الانكليزية') {
+                if (college !== 'التربية الاساسية' && normDept === 'اللغة الانكليزية') {
                     filteredSchools = schoolsDb.filter(s => s.sector === sector);
                 } else {
                     const listType = (college === 'التربية الاساسية') ? '1' : '2';
