@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إدارة المدارس والأكواد - مديرية تربية المثنى</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-blue: #1a2a6c;
+            --nav-blue: #005b96;
+            --gold-yellow: #f4d03f;
+            --bg-light: #f4f7f6;
+            --text-dark: #2c3e50;
+            --white: #ffffff;
+            --success-green: #2ecc71;
+            --danger-red: #c62828;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Cairo', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background: linear-gradient(135deg, #001f3f 0%, #003366 50%, #004080 100%);
+            color: var(--white);
+            padding: 1.1rem 1.5rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            border-bottom: 4px solid var(--gold-yellow);
+        }
+
+        .header-inner {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .header-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.9rem;
+        }
+
+        .header-brand img {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: #fff;
+            padding: 3px;
+            object-fit: contain;
+        }
+
+        .header-brand h1 {
+            font-size: 1.25rem;
+            margin-bottom: 0.15rem;
+        }
+
+        .header-brand p {
+            font-size: 0.85rem;
+            color: var(--gold-yellow);
+        }
+
+        .header-nav {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        main {
+            flex: 1;
+            max-width: 1100px;
+            width: 100%;
+            margin: 1.5rem auto;
+            padding: 0 1rem;
+        }
+
+        .card {
+            background: var(--white);
+            border-radius: 10px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            margin-bottom: 1.5rem;
+            border-top: 4px solid var(--nav-blue);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 700;
+            margin-bottom: 0.35rem;
+            font-size: 0.92rem;
+            color: var(--primary-blue);
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 0.65rem 0.85rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            background: #fff;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--nav-blue);
+            box-shadow: 0 0 0 3px rgba(0, 91, 150, 0.12);
+        }
+
+        .btn {
+            padding: 0.6rem 1.15rem;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.92rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.12s ease, opacity 0.15s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.35rem;
+        }
+
+        .btn:hover:not(:disabled) {
+            opacity: 0.92;
+            transform: translateY(-1px);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-blue {
+            background-color: var(--nav-blue);
+            color: #fff;
+        }
+
+        .btn-green {
+            background-color: #1e7e34;
+            color: #fff;
+        }
+
+        .btn-gold {
+            background-color: var(--gold-yellow);
+            color: #1a2a6c;
+        }
+
+        .btn-red {
+            background-color: var(--danger-red);
+            color: #fff;
+        }
+
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        th, td {
+            padding: 0.65rem 0.6rem;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        thead th {
+            background: #003366;
+            color: #fff;
+            position: sticky;
+            top: 0;
+            z-index: 1;
+            text-align: center;
+        }
+
+        tbody tr:nth-child(even) {
+            background: #f8fafc;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        footer {
+            text-align: center;
+            padding: 1rem;
+            color: #64748b;
+            font-size: 0.85rem;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="header-inner">
+            <div class="header-brand">
+                <img src="logo1.png" alt="شعار المديرية" onerror="this.style.display='none'">
+                <div>
+                    <h1>🏫 إدارة المدارس والأكواد حسب القطاع</h1>
+                    <p>قسم الإعداد والتدريب — مديرية تربية المثنى</p>
+                </div>
+            </div>
+            <div class="header-nav">
+                <a href="admin.html" class="btn btn-gold">لوحة التحكم</a>
+                <a href="index.html" class="btn btn-blue">صفحة الطلبة</a>
+                <button type="button" id="schools-logout-btn" class="btn btn-red hidden" onclick="schoolsAdminLogout()">تسجيل الخروج</button>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- شاشة تسجيل دخول الإدارة -->
+        <section id="schools-login-section" class="card" style="max-width:480px; margin:2rem auto;">
+            <h2 style="color:var(--primary-blue); margin-bottom:0.4rem; text-align:center;">🔐 تسجيل دخول الإدارة</h2>
+            <p style="color:#666; font-size:0.9rem; text-align:center; margin-bottom:1.2rem;">
+                سجّل الدخول بحساب الإدارة لإضافة أو حذف المدارس في قاعدة البيانات
+            </p>
+            <div id="schools-login-alert" style="display:none; padding:0.75rem 1rem; border-radius:6px; margin-bottom:1rem; border:1px solid #ffcdd2; background:#ffebee; color:#c62828; font-size:0.9rem;"></div>
+            <div class="form-group" style="margin-bottom:0.9rem;">
+                <label>البريد الإلكتروني</label>
+                <input type="email" id="schools-admin-email" dir="ltr" placeholder="admin@example.com">
+            </div>
+            <div class="form-group" style="margin-bottom:1.1rem;">
+                <label>كلمة المرور</label>
+                <input type="password" id="schools-admin-pass" dir="ltr" placeholder="••••••••">
+            </div>
+            <button type="button" id="schools-login-btn" class="btn btn-blue" style="width:100%;" onclick="schoolsAdminLogin()">تسجيل الدخول</button>
+        </section>
+
+        <!-- لوحة إدارة المدارس المستقلة -->
+        <section id="schools-manager-section" class="hidden">
+            <div class="card" id="admin-schools-manager-card">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.8rem; margin-bottom:0.8rem;">
+                    <h2 style="color:var(--primary-blue); margin:0;">➕ إضافة مدرسة جديدة وكودها حسب القطاع</h2>
+                    <div style="font-size:0.92rem; color:#444;">
+                        المضافة من الإدارة: <b id="schools-mgr-extra-count" style="color:#1e7e34;">0</b>
+                        &nbsp;|&nbsp;
+                        إجمالي المدارس: <b id="schools-mgr-total-count" style="color:var(--nav-blue);">0</b>
+                    </div>
+                </div>
+                <p style="font-size:0.9rem; color:#555; margin-bottom:1rem;">
+                    أي مدرسة تضيفها هنا تُحفظ مباشرةً في قاعدة البيانات (Firebase) وتظهر فوراً في قوائم الاختيار للطلبة والإدارة والمدراء حسب القطاع والمرحلة دون الحاجة لرفع أي ملفات.
+                </p>
+
+                <div id="schools-mgr-alert" style="display:none; padding:0.85rem 1rem; border-radius:6px; margin-bottom:1rem; border:1px solid transparent; font-size:0.92rem; line-height:1.6;"></div>
+
+                <div style="background:#f8f9fa; padding:1.1rem; border-radius:8px; border:1px solid #e0e6ed; margin-bottom:1.2rem;">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>القطاع (المنطقة)</label>
+                            <select id="schools-mgr-sector">
+                                <option value="">اختر القطاع (المنطقة)</option>
+                                <option value="السماوة">السماوة</option>
+                                <option value="الخضر">الخضر</option>
+                                <option value="الرميثة">الرميثة</option>
+                                <option value="الوركاء">الوركاء</option>
+                                <option value="السوير">السوير</option>
+                                <option value="الكرامة">الكرامة</option>
+                                <option value="الهلال">الهلال</option>
+                                <option value="المجد">المجد</option>
+                                <option value="النجمي">النجمي</option>
+                                <option value="السلمان">السلمان</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>نوع المدرسة (المرحلة)</label>
+                            <select id="schools-mgr-list">
+                                <option value="1">ابتدائية (قائمة 1)</option>
+                                <option value="2">متوسطة / ثانوية / إعدادية (قائمة 2)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>كود المدرسة</label>
+                            <div style="display:flex; gap:0.45rem;">
+                                <input type="text" id="schools-mgr-code" maxlength="12" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="مثال: A650 أو B350" style="flex:1;">
+                                <button type="button" class="btn btn-gold" onclick="window.suggestNextSchoolCode()" style="white-space:nowrap; padding:0.5rem 0.8rem; font-size:0.86rem;">✨ كود تلقائي</button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>اسم المدرسة</label>
+                            <input type="text" id="schools-mgr-name" placeholder="أدخل اسم المدرسة الكامل">
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-blue" onclick="window.verifyNewSchool()">🔍 تحقق من عدم التكرار</button>
+                        <button type="button" class="btn btn-green" id="schools-mgr-add-btn" onclick="window.addNewSchoolFromAdmin()">➕ إضافة المدرسة</button>
+                    </div>
+                </div>
+
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.6rem; margin-bottom:0.7rem;">
+                    <input type="text" id="schools-mgr-search" oninput="window.filterSchoolsManagerList()" placeholder="🔍 بحث باسم المدرسة أو الكود أو القطاع..." style="flex:1; min-width:220px; padding:0.6rem 0.9rem; border:1px solid #ccc; border-radius:6px; font-size:0.92rem;">
+                    <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.9rem; cursor:pointer; color:#333;">
+                        <input type="checkbox" id="schools-mgr-search-all" onchange="window.filterSchoolsManagerList()">
+                        البحث في كامل قائمة المدارس الأساسية أيضاً
+                    </label>
+                </div>
+
+                <div class="table-container" style="max-height:420px; overflow-y:auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width:50px;">#</th>
+                                <th style="width:120px;">الكود</th>
+                                <th>اسم المدرسة</th>
+                                <th style="width:120px;">القطاع</th>
+                                <th style="width:170px;">المرحلة</th>
+                                <th style="width:120px;">إجراء</th>
+                            </tr>
+                        </thead>
+                        <tbody id="schools-mgr-tbody">
+                            <tr><td colspan="6" style="text-align:center; color:#777; padding:1rem;">جاري التحميل...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        مديرية تربية المثنى — نظام إدارة مدارس التطبيق
+    </footer>
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="schools_db.js"></script>
+    <script>
+        const ADMIN_CREDENTIALS = {
+            email: 'alaadadtadreeb@gmail.com',
+            pass: 'AS@@2019##tadreb@2026'
+        };
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCZ1fpRVevSxSDZD5YnaxFMpSr6lpWiuXw",
+            authDomain: "collstudents.firebaseapp.com",
+            projectId: "collstudents",
+            storageBucket: "collstudents.firebasestorage.app",
+            messagingSenderId: "757968530048",
+            appId: "1:757968530048:web:c355fca1bbc415f3a09465",
+            databaseURL: "https://collstudents-default-rtdb.europe-west1.firebasedatabase.app"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        const auth = firebase.auth();
+
+        function showSchoolsManagerUI(loggedIn) {
+            document.getElementById('schools-login-section').classList.toggle('hidden', loggedIn);
+            document.getElementById('schools-manager-section').classList.toggle('hidden', !loggedIn);
+            document.getElementById('schools-logout-btn').classList.toggle('hidden', !loggedIn);
+        }
+
+        function showLoginError(msg) {
+            const el = document.getElementById('schools-login-alert');
+            el.textContent = msg;
+            el.style.display = 'block';
+        }
+
+        async function schoolsAdminLogin() {
+            const email = document.getElementById('schools-admin-email').value.trim();
+            const pass = document.getElementById('schools-admin-pass').value.trim();
+            if (!email || !pass) {
+                showLoginError('يرجى إدخال البريد الإلكتروني وكلمة المرور');
+                return;
+            }
+            const btn = document.getElementById('schools-login-btn');
+            btn.disabled = true;
+            btn.textContent = 'جاري تسجيل الدخول... ⏳';
+
+            if (email !== ADMIN_CREDENTIALS.email || pass !== ADMIN_CREDENTIALS.pass) {
+                btn.disabled = false;
+                btn.textContent = 'تسجيل الدخول';
+                showLoginError('البريد الإلكتروني أو كلمة المرور غير صحيحة');
+                return;
+            }
+
+            try {
+                try {
+                    await auth.signInWithEmailAndPassword(email, pass);
+                } catch (e) {
+                    console.warn('Firebase signIn:', e);
+                }
+                sessionStorage.setItem('isAdminLoggedIn', 'true');
+                showSchoolsManagerUI(true);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'تسجيل الدخول';
+            }
+        }
+
+        async function schoolsAdminLogout() {
+            sessionStorage.removeItem('isAdminLoggedIn');
+            try { await auth.signOut(); } catch (_) {}
+            showSchoolsManagerUI(false);
+        }
+
+        auth.onAuthStateChanged(user => {
+            const isLocal = sessionStorage.getItem('isAdminLoggedIn') === 'true';
+            showSchoolsManagerUI(Boolean(user || isLocal));
+        });
+
+        document.getElementById('schools-admin-pass').addEventListener('keypress', e => {
+            if (e.key === 'Enter') schoolsAdminLogin();
+        });
+    </script>
+    <script src="schools_manager.js"></script>
+</body>
+
+</html>
