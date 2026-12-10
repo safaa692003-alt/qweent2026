@@ -577,6 +577,8 @@
                         <div style="font-size:0.9rem; color:#444;">
                             المضافة: <b id="schools-mgr-extra-count" style="color:#1e7e34;">0</b>
                             &nbsp;|&nbsp;
+                            طلبات المدراء: <b id="schools-mgr-requests-count" style="color:#b45309;">0</b>
+                            &nbsp;|&nbsp;
                             المكررة: <b id="schools-mgr-dup-count" style="color:#c62828;">0</b>
                             &nbsp;|&nbsp;
                             المحذوفة: <b id="schools-mgr-deleted-count" style="color:#64748b;">0</b>
@@ -655,10 +657,13 @@
                         </div>
                     </div>
 
-                    <!-- تبويبات العرض وحذف المدارس المكررة -->
+                    <!-- تبويبات العرض وحذف المدارس المكررة وطلبات المدراء -->
                     <div class="mgr-tabs">
                         <button type="button" class="mgr-tab-btn active" data-schools-tab="extra" onclick="window.setSchoolsManagerView('extra')">
                             ➕ المضافة من الإدارة
+                        </button>
+                        <button type="button" class="mgr-tab-btn" data-schools-tab="requests" onclick="window.setSchoolsManagerView('requests')">
+                            📩 طلبات المدراء <span class="tab-count-pill" id="schools-tab-requests-count">0</span>
                         </button>
                         <button type="button" class="mgr-tab-btn tab-dup" data-schools-tab="duplicates" onclick="window.setSchoolsManagerView('duplicates')">
                             ⚠️ المدارس المكررة
@@ -672,14 +677,14 @@
                     </div>
 
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.6rem; margin-bottom:0.7rem;">
-                        <input type="text" id="schools-mgr-search" oninput="window.filterSchoolsManagerList()" placeholder="🔍 بحث باسم المدرسة أو الكود أو القطاع..." style="flex:1; min-width:220px; padding:0.6rem 0.9rem; border:1px solid #ccc; border-radius:6px; font-size:0.92rem;">
+                        <input type="text" id="schools-mgr-search" oninput="window.filterSchoolsManagerList()" placeholder="🔍 بحث باسم المدرسة أو الكود أو القطاع أو اسم المدير..." style="flex:1; min-width:220px; padding:0.6rem 0.9rem; border:1px solid #ccc; border-radius:6px; font-size:0.92rem;">
                         <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.9rem; cursor:pointer; color:#333;">
                             <input type="checkbox" id="schools-mgr-search-all" onchange="window.filterSchoolsManagerList()">
                             البحث في كامل قائمة المدارس الأساسية أيضاً
                         </label>
                     </div>
 
-                    <div class="table-container" style="max-height:460px; overflow-y:auto;">
+                    <div id="schools-main-table-wrap" class="table-container" style="max-height:460px; overflow-y:auto;">
                         <table>
                             <thead>
                                 <tr>
@@ -693,6 +698,25 @@
                             </thead>
                             <tbody id="schools-mgr-tbody">
                                 <tr><td colspan="6" style="text-align:center; color:#777; padding:1rem;">جاري التحميل...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div id="schools-requests-table-wrap" class="table-container" style="max-height:460px; overflow-y:auto; display:none;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th style="width:45px;">#</th>
+                                    <th>اسم المدرسة</th>
+                                    <th>اسم المدير</th>
+                                    <th style="width:100px;">نوع المدرسة</th>
+                                    <th style="width:105px;">القطاع</th>
+                                    <th style="width:140px;">هاتف المدير</th>
+                                    <th style="width:130px;">إجراء</th>
+                                </tr>
+                            </thead>
+                            <tbody id="schools-requests-tbody">
+                                <tr><td colspan="7" style="text-align:center; color:#777; padding:1rem;">لا توجد طلبات واردة من مديري المدارس حالياً.</td></tr>
                             </tbody>
                         </table>
                     </div>

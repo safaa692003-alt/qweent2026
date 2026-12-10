@@ -6,14 +6,17 @@
     const LS_KEY = 'schools_extra';
     const FB_DELETED_NODE = 'schools_deleted';
     const LS_DELETED_KEY = 'schools_deleted';
+    const FB_REQUESTS_NODE = 'school_add_requests';
 
     let _baseSchools = null;
     let _extraSchools = [];
     let _deletedSchoolsMap = {};
+    let _schoolRequests = [];
+    let _activeRequestFbKey = '';
     let _loadedExtraFromFirebase = false;
     let _loadedDeletedFromFirebase = false;
     let _loadPromise = null;
-    let _activeView = 'extra'; // 'extra' | 'duplicates' | 'all' | 'deleted'
+    let _activeView = 'extra'; // 'extra' | 'duplicates' | 'all' | 'deleted' | 'requests'
 
     function getFirebaseDb() {
         if (typeof db !== 'undefined' && db && typeof db.ref === 'function') return db;
@@ -261,6 +264,36 @@
         } catch (e) {
             console.warn('schools_deleted init warning:', e);
         }
+        // تحميل طلبات المدراء في صفحة الإدارة فقط
+        if (document.getElementById('schools-requests-table-wrap') || document.getElementById('schools-mgr-requests-count')) {
+            try {
+                fbDb.ref(FB_REQUESTS_NODE).on('value', (snapshot) => {
+                    const reqs = [];
+                    if (snapshot && typeof snapshot.forEach === 'function') {
+                        snapshot.forEach(child => {
+                            const val = child.val();
+                            if (val && val.schoolName) {
+                                reqs.push({
+                                    _fbKey: child.key,
+                                    schoolName: cleanSchoolName(val.schoolName),
+                                    principalName: cleanSchoolName(val.principalName || ''),
+                                    schoolType: String(val.schoolType || '').trim(),
+                                    sector: String(val.sector || '').trim(),
+                                    principalPhone: String(val.principalPhone || '').trim(),
+                                    submittedAt: val.submittedAt || ''
+                                });
+                            }
+                        });
+                    }
+                    _schoolRequests = reqs;
+                    renderSchoolRequestsSection();
+                }, (err) => {
+                    console.warn('school_add_requests listener warning:', err);
+                });
+            } catch (e) {
+                console.warn('school_add_requests init warning:', e);
+            }
+        }
     }
 
     window.ensureExtraSchoolsLoaded = async function () {
@@ -487,6 +520,12 @@
                 list: listType,
                 addedAt: new Date().toISOString()
             });
+            if (_activeRequestFbKey) {
+                try {
+                    await fbDb.ref(`${FB_REQUESTS_NODE}/${_activeRequestFbKey}`).remove();
+                } catch (_) {}
+                _activeRequestFbKey = '';
+            }
             codeEl.value = '';
             nameEl.value = '';
             const stageLabel = listType === '1' ? 'ابتدائية' : 'متوسطة / ثانوية / إعدادية';
@@ -561,8 +600,118 @@
         document.querySelectorAll('[data-schools-tab]').forEach(btn => {
             btn.classList.toggle('active', btn.getAttribute('data-schools-tab') === _activeView);
         });
-        renderSchoolsList();
+        const mainTableWrap = document.getElementById('schools-main-table-wrap');
+        const reqTableWrap = document.getElementById('schools-requests-table-wrap');
+        const isReq = _activeView === 'requests';
+        if (mainTableWrap) mainTableWrap.style.display = isReq ? 'none' : '';
+        if (reqTableWrap) reqTableWrap.style.display = isReq ? '' : 'none';
+        if (isReq) {
+            renderSchoolRequestsSection();
+        } else {
+            renderSchoolsList();
+        }
     };
+
+    window.fillFormFromSchoolRequest = function (fbKey) {
+        const req = _schoolRequests.find(r => r._fbKey === fbKey);
+        if (!req) return;
+        const sectorEl = document.getElementById('schools-mgr-sector');
+        const listEl = document.getElementById('schools-mgr-list');
+        const nameEl = document.getElementById('schools-mgr-name');
+        const codeEl = document.getElementById('schools-mgr-code');
+
+        if (sectorEl) sectorEl.value = req.sector || '';
+        if (listEl) listEl.value = req.schoolType === 'ابتدائي' ? '1' : '2';
+        if (nameEl) nameEl.value = req.schoolName || '';
+        if (codeEl) codeEl.value = '';
+        _activeRequestFbKey = fbKey;
+
+        showSchoolsAlert(`✏️ تم تعبئة بيانات طلب المدرسة <b>${escapeHtml(req.schoolName)}</b> (المدير: ${escapeHtml(req.principalName)} — ${escapeHtml(req.principalPhone)}). أدخل الكود أو اضغط «✨ كود تلقائي» ثم «➕ إضافة المدرسة».`, 'success');
+        const card = document.getElementById('admin-schools-manager-card');
+        if (card && typeof card.scrollIntoView === 'function') {
+            card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    };
+
+    window.deleteSchoolRequest = async function (fbKey, schoolName) {
+        if (!fbKey) return;
+        if (!confirm(`هل أنت متأكد من حذف طلب المدرسة "${schoolName}"؟`)) return;
+        const fbDb = getFirebaseDb();
+        if (!fbDb) return;
+        try {
+            await fbDb.ref(`${FB_REQUESTS_NODE}/${fbKey}`).remove();
+            if (_activeRequestFbKey === fbKey) _activeRequestFbKey = '';
+            showSchoolsAlert(`🗑️ تم حذف طلب المدرسة <b>${escapeHtml(schoolName)}</b>.`, 'warn');
+        } catch (err) {
+            showSchoolsAlert('❌ تعذر حذف الطلب: ' + escapeHtml(err && err.message ? err.message : err), 'error');
+        }
+    };
+
+    function formatRequestDate(iso) {
+        if (!iso) return '—';
+        try {
+            const d = new Date(iso);
+            if (isNaN(d.getTime())) return '—';
+            return d.toLocaleDateString('ar-IQ', { year: 'numeric', month: '2-digit', day: '2-digit' }) + ' ' +
+                d.toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' });
+        } catch (_) {
+            return '—';
+        }
+    }
+
+    function renderSchoolRequestsSection() {
+        bindDelegatedEvents();
+        const countEl = document.getElementById('schools-mgr-requests-count');
+        const pillEl = document.getElementById('schools-tab-requests-count');
+        const tbody = document.getElementById('schools-requests-tbody');
+        const searchEl = document.getElementById('schools-mgr-search');
+
+        if (countEl) countEl.textContent = _schoolRequests.length.toLocaleString('en-US');
+        if (pillEl) pillEl.textContent = _schoolRequests.length.toLocaleString('en-US');
+        if (!tbody) return;
+
+        const q = (searchEl ? searchEl.value : '').trim();
+        const normQ = normArabic(q);
+
+        const rows = _schoolRequests.slice().reverse().filter(r => {
+            if (!q) return true;
+            return normArabic(r.schoolName).includes(normQ) ||
+                normArabic(r.principalName).includes(normQ) ||
+                normArabic(r.sector).includes(normQ) ||
+                normArabic(r.schoolType).includes(normQ) ||
+                String(r.principalPhone || '').includes(toAsciiDigits(q));
+        });
+
+        if (rows.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#777; padding:1.2rem;">${
+                q ? 'لا توجد طلبات مطابقة للبحث.' : 'لا توجد طلبات واردة من مديري المدارس حالياً.'
+            }</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = rows.map((r, idx) => `<tr>
+            <td style="text-align:center;">${idx + 1}</td>
+            <td style="font-weight:700; color:#1a2a6c;">${escapeHtml(r.schoolName)}</td>
+            <td>${escapeHtml(r.principalName)}</td>
+            <td style="text-align:center;"><span class="badge-base">${escapeHtml(r.schoolType)}</span></td>
+            <td style="text-align:center;">${escapeHtml(r.sector)}</td>
+            <td style="direction:ltr; text-align:center; font-weight:700;">
+                <a href="tel:${escapeHtml(r.principalPhone)}" style="color:#005b96; text-decoration:none;">${escapeHtml(r.principalPhone)}</a>
+                <div style="font-size:0.72rem; color:#64748b; direction:rtl;">${escapeHtml(formatRequestDate(r.submittedAt))}</div>
+            </td>
+            <td style="text-align:center;">
+                <div style="display:flex; gap:0.3rem; justify-content:center; flex-wrap:wrap;">
+                    <button type="button" class="btn btn-blue" style="padding:0.25rem 0.55rem; font-size:0.78rem;"
+                        data-action="fill-request"
+                        data-key="${escapeHtml(r._fbKey)}">✏️ تعبئة</button>
+                    <button type="button" class="btn btn-red" style="padding:0.25rem 0.55rem; font-size:0.78rem;"
+                        data-action="delete-request"
+                        data-key="${escapeHtml(r._fbKey)}"
+                        data-name="${escapeHtml(r.schoolName)}">🗑️</button>
+                </div>
+            </td>
+        </tr>`).join('');
+    }
 
     function handleActionButtonClick(e) {
         const delBtn = e.target.closest('[data-action="delete-school"]');
@@ -583,6 +732,19 @@
                 restoreBtn.getAttribute('data-code'),
                 restoreBtn.getAttribute('data-name')
             );
+            return;
+        }
+        const fillReqBtn = e.target.closest('[data-action="fill-request"]');
+        if (fillReqBtn) {
+            window.fillFormFromSchoolRequest(fillReqBtn.getAttribute('data-key'));
+            return;
+        }
+        const delReqBtn = e.target.closest('[data-action="delete-request"]');
+        if (delReqBtn) {
+            window.deleteSchoolRequest(
+                delReqBtn.getAttribute('data-key'),
+                delReqBtn.getAttribute('data-name')
+            );
         }
     }
 
@@ -591,6 +753,11 @@
         if (tbody && !tbody._schoolsBound) {
             tbody.addEventListener('click', handleActionButtonClick);
             tbody._schoolsBound = true;
+        }
+        const reqTbody = document.getElementById('schools-requests-tbody');
+        if (reqTbody && !reqTbody._schoolsBound) {
+            reqTbody.addEventListener('click', handleActionButtonClick);
+            reqTbody._schoolsBound = true;
         }
         const sidebarList = document.getElementById('sidebar-schools-list');
         if (sidebarList && !sidebarList._schoolsBound) {
@@ -1168,10 +1335,17 @@
 
     function renderAllViews() {
         renderSchoolsList();
+        renderSchoolRequestsSection();
         renderAllSchoolsSidebar();
     }
 
-    window.filterSchoolsManagerList = renderSchoolsList;
+    window.filterSchoolsManagerList = function () {
+        if (_activeView === 'requests') {
+            renderSchoolRequestsSection();
+        } else {
+            renderSchoolsList();
+        }
+    };
     window.filterAllSchoolsSidebar = renderAllSchoolsSidebar;
     window._findExistingSchool = findExistingSchool;
 

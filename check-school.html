@@ -283,6 +283,73 @@
             margin-top: 0.6rem;
         }
 
+        .request-card {
+            margin-top: 1.2rem;
+            background: #f8fafc;
+            border: 1.5px solid #cbd5e1;
+            border-top: 4px solid var(--gold-yellow);
+            border-radius: 10px;
+            padding: 1.25rem;
+            display: none;
+        }
+
+        .request-card h3 {
+            color: var(--primary-blue);
+            font-size: 1.05rem;
+            margin-bottom: 0.35rem;
+        }
+
+        .request-card .req-note {
+            font-size: 0.86rem;
+            color: #475569;
+            margin-bottom: 1rem;
+            line-height: 1.55;
+        }
+
+        .request-form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 0.85rem;
+            margin-bottom: 1rem;
+        }
+
+        .req-alert {
+            display: none;
+            padding: 0.8rem 1rem;
+            border-radius: 8px;
+            margin-bottom: 0.9rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+            line-height: 1.55;
+            border: 1px solid transparent;
+        }
+
+        .req-alert.success {
+            background: #ecfdf5;
+            color: #065f46;
+            border-color: #6ee7b7;
+        }
+
+        .req-alert.error {
+            background: #fef2f2;
+            color: #991b1b;
+            border-color: #fca5a5;
+        }
+
+        .btn-success {
+            background: var(--success-green);
+            color: #fff;
+            width: 100%;
+        }
+
+        .btn:disabled,
+        .form-group input:disabled,
+        .form-group select:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            background: #f1f5f9;
+        }
+
         footer {
             text-align: center;
             padding: 1rem;
@@ -345,6 +412,59 @@
                 <div id="check-result-banner" class="result-banner"></div>
                 <div id="check-matches-list" class="matches-list"></div>
                 <div id="check-more-note" class="more-note"></div>
+
+                <!-- نموذج إرسال بيانات المدرسة للإدارة (يتفعّل فقط عند عدم وجود المدرسة في القاعدة) -->
+                <div id="school-request-card" class="request-card">
+                    <h3>📩 إرسال بيانات المدرسة إلى الإدارة</h3>
+                    <p class="req-note">
+                        بما أن اسم مدرستك غير موجود في قاعدة البيانات، يرجى ملء المعلومات التالية وإرسالها لتظهر لدى الإدارة فقط لغرض المراجعة والإضافة (لا يتم توليد أي كود هنا).
+                    </p>
+                    <div id="req-alert" class="req-alert"></div>
+                    <div class="request-form-grid">
+                        <div class="form-group">
+                            <label for="req-school-name">اسم المدرسة *</label>
+                            <input type="text" id="req-school-name" placeholder="أدخل اسم المدرسة الكامل" disabled>
+                        </div>
+                        <div class="form-group">
+                            <label for="req-principal-name">اسم المدير *</label>
+                            <input type="text" id="req-principal-name" placeholder="أدخل اسم مدير المدرسة" disabled>
+                        </div>
+                        <div class="form-group">
+                            <label for="req-school-type">نوع المدرسة *</label>
+                            <select id="req-school-type" disabled>
+                                <option value="">اختر نوع المدرسة</option>
+                                <option value="ابتدائي">ابتدائي</option>
+                                <option value="متوسطة">متوسطة</option>
+                                <option value="ثانوي">ثانوي</option>
+                                <option value="اعدادي">اعدادي</option>
+                                <option value="معهد">معهد</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="req-school-sector">القطاع *</label>
+                            <select id="req-school-sector" disabled>
+                                <option value="">اختر القطاع</option>
+                                <option value="السماوة">السماوة</option>
+                                <option value="الخضر">الخضر</option>
+                                <option value="الرميثة">الرميثة</option>
+                                <option value="الوركاء">الوركاء</option>
+                                <option value="السوير">السوير</option>
+                                <option value="الكرامة">الكرامة</option>
+                                <option value="الهلال">الهلال</option>
+                                <option value="المجد">المجد</option>
+                                <option value="النجمي">النجمي</option>
+                                <option value="السلمان">السلمان</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="req-principal-phone">رقم هاتف المدير *</label>
+                            <input type="tel" id="req-principal-phone" dir="ltr" maxlength="15" placeholder="07XXXXXXXXX" disabled>
+                        </div>
+                    </div>
+                    <button type="button" id="req-submit-btn" class="btn btn-success" onclick="submitSchoolAddRequest()" disabled>
+                        📨 إرسال المعلومات إلى الإدارة
+                    </button>
+                </div>
             </div>
         </section>
     </main>
@@ -417,6 +537,120 @@
             }
         }
 
+        function setRequestFormEnabled(enabled, prefillName, prefillSector) {
+            const card = document.getElementById('school-request-card');
+            const nameEl = document.getElementById('req-school-name');
+            const principalEl = document.getElementById('req-principal-name');
+            const typeEl = document.getElementById('req-school-type');
+            const sectorEl = document.getElementById('req-school-sector');
+            const phoneEl = document.getElementById('req-principal-phone');
+            const submitBtn = document.getElementById('req-submit-btn');
+            const alertEl = document.getElementById('req-alert');
+
+            const controls = [nameEl, principalEl, typeEl, sectorEl, phoneEl, submitBtn];
+            controls.forEach(el => {
+                if (el) el.disabled = !enabled;
+            });
+
+            if (card) {
+                card.style.display = enabled ? 'block' : 'none';
+            }
+
+            if (enabled) {
+                if (nameEl && prefillName) {
+                    nameEl.value = prefillName;
+                }
+                if (sectorEl && prefillSector) {
+                    sectorEl.value = prefillSector;
+                }
+            } else if (alertEl) {
+                alertEl.style.display = 'none';
+                alertEl.textContent = '';
+            }
+        }
+
+        function showRequestAlert(msg, type) {
+            const el = document.getElementById('req-alert');
+            if (!el) return;
+            el.className = 'req-alert ' + (type === 'success' ? 'success' : 'error');
+            el.innerHTML = msg;
+            el.style.display = 'block';
+        }
+
+        async function submitSchoolAddRequest() {
+            const nameEl = document.getElementById('req-school-name');
+            const principalEl = document.getElementById('req-principal-name');
+            const typeEl = document.getElementById('req-school-type');
+            const sectorEl = document.getElementById('req-school-sector');
+            const phoneEl = document.getElementById('req-principal-phone');
+            const submitBtn = document.getElementById('req-submit-btn');
+
+            if (!nameEl || nameEl.disabled) return;
+
+            const schoolName = nameEl.value.trim().replace(/\s+/g, ' ');
+            const principalName = (principalEl?.value || '').trim().replace(/\s+/g, ' ');
+            const schoolType = (typeEl?.value || '').trim();
+            const sector = (sectorEl?.value || '').trim();
+            const rawPhone = toAsciiDigits(phoneEl?.value || '').replace(/[\s\-()]/g, '');
+
+            if (!schoolName || !principalName || !schoolType || !sector || !rawPhone) {
+                showRequestAlert('❌ يرجى ملء جميع الحقول المطلوبة (اسم المدرسة، اسم المدير، نوع المدرسة، القطاع، ورقم هاتف المدير).', 'error');
+                return;
+            }
+
+            if (!/^\+?\d{10,15}$/.test(rawPhone)) {
+                showRequestAlert('❌ يرجى إدخال رقم هاتف صحيح (مثال: 07801234567).', 'error');
+                return;
+            }
+
+            // التأكد مرة أخرى من عدم وجود المدرسة مسبقاً في القاعدة
+            if (typeof window.ensureExtraSchoolsLoaded === 'function') {
+                await window.ensureExtraSchoolsLoaded();
+            }
+            const normTarget = normArabicText(schoolName).replace(/^(مدرسه|المدرسه)\s+/, '').trim();
+            const alreadyExists = getActiveSchools().find(s => {
+                if (!s) return false;
+                const sameSector = String(s.sector || '').trim() === sector;
+                const sNorm = normArabicText(s.name).replace(/^(مدرسه|المدرسه)\s+/, '').trim();
+                return sameSector && sNorm === normTarget;
+            });
+
+            if (alreadyExists) {
+                showRequestAlert(`⚠️ المدرسة «<b>${escapeHtml(alreadyExists.name)}</b>» موجودة مسبقاً في قطاع <b>${escapeHtml(alreadyExists.sector)}</b> ولا حاجة لإرسال طلب إضافة.`, 'error');
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = '⏳ جاري إرسال المعلومات...';
+
+            try {
+                await db.ref('school_add_requests').push({
+                    schoolName: schoolName,
+                    principalName: principalName,
+                    schoolType: schoolType,
+                    sector: sector,
+                    principalPhone: rawPhone,
+                    status: 'pending',
+                    submittedAt: new Date().toISOString()
+                });
+
+                showRequestAlert('✅ تم إرسال معلومات المدرسة بنجاح إلى الإدارة للمراجعة. ستظهر المعلومات لدى الأدمن فقط دون توليد أي كود.', 'success');
+                principalEl.value = '';
+                typeEl.value = '';
+                phoneEl.value = '';
+                // تعطيل الحقول بعد الإرسال لمنع التكرار
+                [nameEl, principalEl, typeEl, sectorEl, phoneEl, submitBtn].forEach(el => {
+                    if (el) el.disabled = true;
+                });
+                submitBtn.textContent = '✅ تم الإرسال إلى الإدارة';
+            } catch (err) {
+                console.error('submitSchoolAddRequest error:', err);
+                showRequestAlert('❌ تعذر إرسال المعلومات حالياً، يرجى المحاولة مرة أخرى.', 'error');
+                submitBtn.disabled = false;
+                submitBtn.textContent = '📨 إرسال المعلومات إلى الإدارة';
+            }
+        }
+
         function runSchoolCheck(isLiveTyping) {
             const inputEl = document.getElementById('check-school-input');
             const sectorEl = document.getElementById('check-sector-select');
@@ -429,6 +663,7 @@
             const selectedSector = (sectorEl ? sectorEl.value : '').trim();
 
             if (!rawQuery) {
+                setRequestFormEnabled(false);
                 if (isLiveTyping) {
                     resultSec.style.display = 'none';
                     return;
@@ -442,6 +677,7 @@
             }
 
             if (isLiveTyping && rawQuery.length < 2) {
+                setRequestFormEnabled(false);
                 resultSec.style.display = 'none';
                 return;
             }
@@ -478,6 +714,7 @@
             resultSec.style.display = 'block';
 
             if (matches.length > 0) {
+                setRequestFormEnabled(false);
                 banner.className = 'result-banner found';
                 banner.innerHTML = `
                     <h2>✅ نعم، المدرسة موجودة ضمن قاعدة البيانات</h2>
@@ -509,11 +746,18 @@
                     <h2>❌ المدرسة غير موجودة ضمن قاعدة البيانات</h2>
                     <p>لم يتم العثور على أي مدرسة باسم أو كود «<b>${escapeHtml(rawQuery)}</b>»${selectedSector ? ` في قطاع <b>${escapeHtml(selectedSector)}</b>` : ''}.</p>
                     <p style="margin-top:0.35rem; color:#7f1d1d;">
-                        تأكد من صحة الإملاء أو جرّب البحث بجزء من الاسم${selectedSector ? ' أو اختر «جميع القطاعات»' : ''}، وإذا لم تظهر يرجى التواصل مع قسم الإعداد والتدريب لإضافتها.
+                        تأكد من صحة الإملاء أو جرّب البحث بجزء من الاسم${selectedSector ? ' أو اختر «جميع القطاعات»' : ''}، أو أرسل بيانات المدرسة للإدارة عبر النموذج أدناه.
                     </p>
                 `;
                 listEl.innerHTML = '';
                 moreNote.textContent = '';
+
+                // تفعيل حقول الإرسال فقط في حالة عدم وجود الاسم
+                const submitBtn = document.getElementById('req-submit-btn');
+                if (submitBtn) submitBtn.textContent = '📨 إرسال المعلومات إلى الإدارة';
+                const alertEl = document.getElementById('req-alert');
+                if (alertEl) alertEl.style.display = 'none';
+                setRequestFormEnabled(true, isCodeSearch ? '' : rawQuery, selectedSector);
             }
         }
 
@@ -524,6 +768,7 @@
             if (inputEl) { inputEl.value = ''; inputEl.focus(); }
             if (sectorEl) sectorEl.value = '';
             if (resultSec) resultSec.style.display = 'none';
+            setRequestFormEnabled(false);
         }
 
         document.getElementById('check-school-input').addEventListener('keypress', e => {
