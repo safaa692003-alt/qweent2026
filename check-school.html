@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>التحقق من وجود المدرسة في قاعدة البيانات - مديرية تربية المثنى</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-blue: #1a2a6c;
+            --nav-blue: #005b96;
+            --gold-yellow: #f4d03f;
+            --bg-light: #f4f7f6;
+            --text-dark: #2c3e50;
+            --white: #ffffff;
+            --success-green: #1e7e34;
+            --danger-red: #c62828;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Cairo', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background: linear-gradient(135deg, #001f3f 0%, #003366 50%, #004080 100%);
+            color: var(--white);
+            padding: 1.2rem 1.5rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            border-bottom: 4px solid var(--gold-yellow);
+        }
+
+        .header-inner {
+            max-width: 820px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .header-inner img {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: #fff;
+            padding: 3px;
+            object-fit: contain;
+        }
+
+        .header-inner h1 {
+            font-size: 1.3rem;
+            margin-bottom: 0.15rem;
+        }
+
+        .header-inner p {
+            font-size: 0.88rem;
+            color: var(--gold-yellow);
+        }
+
+        main {
+            flex: 1;
+            max-width: 820px;
+            width: 100%;
+            margin: 1.8rem auto;
+            padding: 0 1rem;
+        }
+
+        .card {
+            background: var(--white);
+            border-radius: 12px;
+            padding: 1.6rem;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+            border-top: 4px solid var(--nav-blue);
+        }
+
+        .intro-text {
+            font-size: 0.95rem;
+            color: #475569;
+            margin-bottom: 1.15rem;
+            line-height: 1.65;
+            text-align: center;
+        }
+
+        .db-status-bar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            background: #f0f9ff;
+            border: 1px solid #bae6fd;
+            color: #0369a1;
+            border-radius: 8px;
+            padding: 0.45rem 0.85rem;
+            font-size: 0.85rem;
+            font-weight: 700;
+            margin-bottom: 1.25rem;
+        }
+
+        .search-grid {
+            display: grid;
+            grid-template-columns: 200px minmax(0, 1fr);
+            gap: 0.75rem;
+            margin-bottom: 0.9rem;
+        }
+
+        @media (max-width: 640px) {
+            .search-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 700;
+            margin-bottom: 0.35rem;
+            font-size: 0.9rem;
+            color: var(--primary-blue);
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 0.72rem 0.9rem;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 0.98rem;
+            background: #fff;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--nav-blue);
+            box-shadow: 0 0 0 3px rgba(0, 91, 150, 0.14);
+        }
+
+        .actions-row {
+            display: flex;
+            gap: 0.6rem;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 0.68rem 1.35rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            transition: opacity 0.15s ease, transform 0.12s ease;
+        }
+
+        .btn:hover {
+            opacity: 0.93;
+            transform: translateY(-1px);
+        }
+
+        .btn-primary {
+            background: var(--nav-blue);
+            color: #fff;
+            flex: 1;
+            min-width: 160px;
+        }
+
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #334155;
+        }
+
+        .result-section {
+            margin-top: 1.4rem;
+            display: none;
+        }
+
+        .result-banner {
+            padding: 1rem 1.15rem;
+            border-radius: 10px;
+            border: 1.5px solid transparent;
+            margin-bottom: 1rem;
+            line-height: 1.6;
+        }
+
+        .result-banner.found {
+            background: #ecfdf5;
+            border-color: #6ee7b7;
+            color: #065f46;
+        }
+
+        .result-banner.not-found {
+            background: #fef2f2;
+            border-color: #fca5a5;
+            color: #991b1b;
+        }
+
+        .result-banner h2 {
+            font-size: 1.08rem;
+            margin-bottom: 0.2rem;
+        }
+
+        .result-banner p {
+            font-size: 0.88rem;
+        }
+
+        .matches-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+        }
+
+        .school-match-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.65rem;
+            padding: 0.85rem 1rem;
+            border: 1px solid #cbd5e1;
+            border-right: 4px solid var(--success-green);
+            border-radius: 8px;
+            background: #fff;
+        }
+
+        .school-match-name {
+            font-size: 1rem;
+            font-weight: 800;
+            color: var(--primary-blue);
+            margin-bottom: 0.2rem;
+        }
+
+        .school-match-meta {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            font-size: 0.84rem;
+            color: #475569;
+        }
+
+        .meta-pill {
+            background: #f1f5f9;
+            padding: 0.12rem 0.55rem;
+            border-radius: 999px;
+            font-weight: 700;
+            color: #334155;
+        }
+
+        .code-badge {
+            direction: ltr;
+            background: #e3f2fd;
+            color: #0d47a1;
+            border: 1px solid #90caf9;
+            font-weight: 800;
+            font-size: 0.92rem;
+            padding: 0.25rem 0.75rem;
+            border-radius: 6px;
+        }
+
+        .more-note {
+            text-align: center;
+            font-size: 0.85rem;
+            color: #64748b;
+            margin-top: 0.6rem;
+        }
+
+        footer {
+            text-align: center;
+            padding: 1rem;
+            color: #64748b;
+            font-size: 0.84rem;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="header-inner">
+            <img src="logo1.png" alt="شعار المديرية" onerror="this.style.display='none'">
+            <div>
+                <h1>🔍 التحقق من وجود المدرسة في قاعدة البيانات</h1>
+                <p>قسم الإعداد والتدريب — مديرية تربية المثنى</p>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <section class="card">
+            <p class="intro-text">
+                عزيزي مدير المدرسة، يمكنك من خلال هذه الصفحة التحقق فوراً مما إذا كانت مدرستك مسجلة ضمن قاعدة بيانات التطبيق أم لا عبر إدخال اسم المدرسة أو كودها.
+            </p>
+
+            <div class="db-status-bar" id="db-status-bar">
+                ⏳ جاري مزامنة قاعدة بيانات المدارس...
+            </div>
+
+            <div class="search-grid">
+                <div class="form-group">
+                    <label for="check-sector-select">القطاع (اختياري)</label>
+                    <select id="check-sector-select" onchange="runSchoolCheck(true)">
+                        <option value="">جميع القطاعات</option>
+                        <option value="السماوة">السماوة</option>
+                        <option value="الخضر">الخضر</option>
+                        <option value="الرميثة">الرميثة</option>
+                        <option value="الوركاء">الوركاء</option>
+                        <option value="السوير">السوير</option>
+                        <option value="الكرامة">الكرامة</option>
+                        <option value="الهلال">الهلال</option>
+                        <option value="المجد">المجد</option>
+                        <option value="النجمي">النجمي</option>
+                        <option value="السلمان">السلمان</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="check-school-input">اسم المدرسة أو كود المدرسة</label>
+                    <input type="text" id="check-school-input" placeholder="مثال: المتنبي أو الامام علي أو A120" autocomplete="off" oninput="runSchoolCheck(true)">
+                </div>
+            </div>
+
+            <div class="actions-row">
+                <button type="button" class="btn btn-primary" onclick="runSchoolCheck(false)">🔍 تحقق من وجود المدرسة</button>
+                <button type="button" class="btn btn-secondary" onclick="clearSchoolCheck()">مسح</button>
+            </div>
+
+            <div id="check-result-section" class="result-section">
+                <div id="check-result-banner" class="result-banner"></div>
+                <div id="check-matches-list" class="matches-list"></div>
+                <div id="check-more-note" class="more-note"></div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        مديرية تربية المثنى — قسم الإعداد والتدريب
+    </footer>
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+    <script src="schools_db.js"></script>
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyCZ1fpRVevSxSDZD5YnaxFMpSr6lpWiuXw",
+            authDomain: "collstudents.firebaseapp.com",
+            projectId: "collstudents",
+            storageBucket: "collstudents.firebasestorage.app",
+            messagingSenderId: "757968530048",
+            appId: "1:757968530048:web:c355fca1bbc415f3a09465",
+            databaseURL: "https://collstudents-default-rtdb.europe-west1.firebasedatabase.app"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+    </script>
+    <script src="schools_manager.js"></script>
+    <script>
+        function toAsciiDigits(str) {
+            return String(str || '').replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660));
+        }
+
+        function normArabicText(str) {
+            return toAsciiDigits(str)
+                .trim()
+                .replace(/[\u064B-\u065F\u0670]/g, '')
+                .replace(/[أإآٱ]/g, 'ا')
+                .replace(/ة/g, 'ه')
+                .replace(/ى/g, 'ي')
+                .replace(/[()\-_.,\/]/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim()
+                .toLowerCase();
+        }
+
+        function cleanCode(str) {
+            return toAsciiDigits(str).trim().replace(/\s+/g, '').toUpperCase();
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function getActiveSchools() {
+            return Array.isArray(window.SCHOOLS_DB) ? window.SCHOOLS_DB : [];
+        }
+
+        function updateDbStatusBar(synced) {
+            const bar = document.getElementById('db-status-bar');
+            if (!bar) return;
+            const total = getActiveSchools().length;
+            if (synced) {
+                bar.textContent = `🟢 قاعدة البيانات محدّثة — إجمالي المدارس المسجلة حالياً: ${total.toLocaleString('en-US')} مدرسة`;
+            } else {
+                bar.textContent = `⏳ جاري المزامنة... (${total.toLocaleString('en-US')} مدرسة محمّلة)`;
+            }
+        }
+
+        function runSchoolCheck(isLiveTyping) {
+            const inputEl = document.getElementById('check-school-input');
+            const sectorEl = document.getElementById('check-sector-select');
+            const resultSec = document.getElementById('check-result-section');
+            const banner = document.getElementById('check-result-banner');
+            const listEl = document.getElementById('check-matches-list');
+            const moreNote = document.getElementById('check-more-note');
+
+            const rawQuery = (inputEl ? inputEl.value : '').trim();
+            const selectedSector = (sectorEl ? sectorEl.value : '').trim();
+
+            if (!rawQuery) {
+                if (isLiveTyping) {
+                    resultSec.style.display = 'none';
+                    return;
+                }
+                resultSec.style.display = 'block';
+                banner.className = 'result-banner not-found';
+                banner.innerHTML = '<h2>⚠️ يرجى إدخال اسم المدرسة أو كودها أولاً</h2><p>اكتب اسم المدرسة (أو جزءاً منه) في خانة البحث أعلاه ثم اضغط تحقق.</p>';
+                listEl.innerHTML = '';
+                moreNote.textContent = '';
+                return;
+            }
+
+            if (isLiveTyping && rawQuery.length < 2) {
+                resultSec.style.display = 'none';
+                return;
+            }
+
+            const normQ = normArabicText(rawQuery);
+            const strippedQ = normQ.replace(/^(مدرسه|المدرسه)\s+/, '').trim();
+            const words = (strippedQ || normQ).split(' ').filter(Boolean);
+            const codeQ = cleanCode(rawQuery);
+            const isCodeSearch = /^[A-Z0-9-]{2,12}$/.test(codeQ) && /\d/.test(codeQ);
+
+            const schools = getActiveSchools();
+            const matches = schools.filter(s => {
+                if (!s) return false;
+                if (selectedSector && String(s.sector || '').trim() !== selectedSector) return false;
+
+                const sCode = cleanCode(s.code);
+                const sName = normArabicText(s.name);
+
+                if (isCodeSearch && sCode === codeQ) return true;
+                if (isCodeSearch && sCode.includes(codeQ)) return true;
+                if (sName.includes(normQ) || (strippedQ && sName.includes(strippedQ))) return true;
+                if (words.length > 1 && words.every(w => sName.includes(w))) return true;
+                return false;
+            });
+
+            // ترتيب النتائج: التطابق التام أولاً
+            matches.sort((a, b) => {
+                const aExact = (cleanCode(a.code) === codeQ || normArabicText(a.name) === normQ || normArabicText(a.name) === strippedQ) ? 0 : 1;
+                const bExact = (cleanCode(b.code) === codeQ || normArabicText(b.name) === normQ || normArabicText(b.name) === strippedQ) ? 0 : 1;
+                if (aExact !== bExact) return aExact - bExact;
+                return String(a.name || '').localeCompare(String(b.name || ''), 'ar');
+            });
+
+            resultSec.style.display = 'block';
+
+            if (matches.length > 0) {
+                banner.className = 'result-banner found';
+                banner.innerHTML = `
+                    <h2>✅ نعم، المدرسة موجودة ضمن قاعدة البيانات</h2>
+                    <p>تم العثور على <b>${matches.length.toLocaleString('en-US')}</b> نتيجة مطابقة لبحثك عن «<b>${escapeHtml(rawQuery)}</b>»${selectedSector ? ` في قطاع <b>${escapeHtml(selectedSector)}</b>` : ''}.</p>
+                `;
+
+                const maxShow = 30;
+                const visible = matches.slice(0, maxShow);
+                listEl.innerHTML = visible.map(s => {
+                    const stageLabel = String(s.list) === '1' ? 'ابتدائية' : 'متوسطة / ثانوية / إعدادية';
+                    return `<div class="school-match-card">
+                        <div>
+                            <div class="school-match-name">${escapeHtml(s.name)}</div>
+                            <div class="school-match-meta">
+                                <span class="meta-pill">📍 القطاع: ${escapeHtml(s.sector)}</span>
+                                <span class="meta-pill">🏫 المرحلة: ${stageLabel}</span>
+                            </div>
+                        </div>
+                        <span class="code-badge">${escapeHtml(s.code)}</span>
+                    </div>`;
+                }).join('');
+
+                moreNote.textContent = matches.length > maxShow
+                    ? `تم عرض أول ${maxShow} نتيجة من أصل ${matches.length}. اكتب اسماً أكثر تحديداً لتضييق النتائج.`
+                    : '';
+            } else {
+                banner.className = 'result-banner not-found';
+                banner.innerHTML = `
+                    <h2>❌ المدرسة غير موجودة ضمن قاعدة البيانات</h2>
+                    <p>لم يتم العثور على أي مدرسة باسم أو كود «<b>${escapeHtml(rawQuery)}</b>»${selectedSector ? ` في قطاع <b>${escapeHtml(selectedSector)}</b>` : ''}.</p>
+                    <p style="margin-top:0.35rem; color:#7f1d1d;">
+                        تأكد من صحة الإملاء أو جرّب البحث بجزء من الاسم${selectedSector ? ' أو اختر «جميع القطاعات»' : ''}، وإذا لم تظهر يرجى التواصل مع قسم الإعداد والتدريب لإضافتها.
+                    </p>
+                `;
+                listEl.innerHTML = '';
+                moreNote.textContent = '';
+            }
+        }
+
+        function clearSchoolCheck() {
+            const inputEl = document.getElementById('check-school-input');
+            const sectorEl = document.getElementById('check-sector-select');
+            const resultSec = document.getElementById('check-result-section');
+            if (inputEl) { inputEl.value = ''; inputEl.focus(); }
+            if (sectorEl) sectorEl.value = '';
+            if (resultSec) resultSec.style.display = 'none';
+        }
+
+        document.getElementById('check-school-input').addEventListener('keypress', e => {
+            if (e.key === 'Enter') runSchoolCheck(false);
+        });
+
+        // مزامنة فورية مع Firebase عند تحميل الصفحة
+        updateDbStatusBar(false);
+        if (typeof window.ensureExtraSchoolsLoaded === 'function') {
+            window.ensureExtraSchoolsLoaded().then(() => {
+                updateDbStatusBar(true);
+                const val = (document.getElementById('check-school-input')?.value || '').trim();
+                if (val.length >= 2) runSchoolCheck(true);
+            }).catch(() => {
+                updateDbStatusBar(true);
+            });
+        } else {
+            updateDbStatusBar(true);
+        }
+
+        // تحديث العداد تلقائياً عند أي إضافة أو حذف لحظي في Firebase
+        try {
+            db.ref('schools_extra').on('value', () => setTimeout(() => updateDbStatusBar(true), 100));
+            db.ref('schools_deleted').on('value', () => setTimeout(() => updateDbStatusBar(true), 100));
+        } catch (_) {}
+    </script>
+</body>
+
+</html>
