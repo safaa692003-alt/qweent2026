@@ -82,6 +82,23 @@
             .trim();
     }
 
+    function normSchoolCompare(str) {
+        return normLooseName(str).replace(/^(مدرسه|المدرسه)\s+/, '').trim();
+    }
+
+    function normalizePhoneNumber(raw) {
+        let digits = toAsciiDigits(raw).replace(/\D/g, '');
+        if (digits.startsWith('00964')) {
+            digits = '0' + digits.slice(5);
+        } else if (digits.startsWith('964')) {
+            digits = '0' + digits.slice(3);
+        }
+        if (digits.startsWith('007')) {
+            digits = digits.slice(1);
+        }
+        return digits;
+    }
+
     function escapeHtml(str) {
         return String(str || '')
             .replace(/&/g, '&amp;')
@@ -381,7 +398,7 @@
     function findExistingSchool(code, name, sector) {
         const all = getAllSchools();
         const nc = cleanSchoolCode(code);
-        const nn = normArabic(name);
+        const nn = normSchoolCompare(name);
         const ns = String(sector || '').trim();
         let nameMatch = null;
 
@@ -391,7 +408,7 @@
             if (nc && cleanSchoolCode(s.code) === nc) {
                 return { type: 'code_exists', existing: s };
             }
-            if (nn && ns && String(s.sector || '').trim() === ns && normArabic(s.name) === nn && !nameMatch) {
+            if (nn && ns && String(s.sector || '').trim() === ns && normSchoolCompare(s.name) === nn && !nameMatch) {
                 nameMatch = s;
             }
         }
@@ -612,9 +629,55 @@
         }
     };
 
+    function analyzeSchoolRequests() {
+        // ترتيب زمني (الأقدم أولاً) بحيث يُحتفظ بالطلب الأول ويُرفض أي تكرار لاحق
+        const ordered = _schoolRequests.slice().sort((a, b) => {
+            return String(a.submittedAt || '').localeCompare(String(b.submittedAt || ''));
+        });
+
+        const seenPhones = new Map();
+        const seenSchoolSector = new Map();
+        const rejectionByKey = {};
+
+        ordered.forEach(r => {
+            const reasons = [];
+            const phone = normalizePhoneNumber(r.principalPhone || r._fbKey || '');
+            const schoolKey = String(r.sector || '').trim() + '|' + normSchoolCompare(r.schoolName);
+
+            const existingInDb = findExistingSchool('', r.schoolName, r.sector);
+            if (existingInDb) {
+                reasons.push(`موجودة مسبقاً في القاعدة (${existingInDb.existing.code})`);
+            }
+            if (phone && seenPhones.has(phone)) {
+                reasons.push(`رقم الهاتف مكرر مع طلب سابق (${seenPhones.get(phone)})`);
+            } else if (phone) {
+                seenPhones.set(phone, r.schoolName);
+            }
+            if (r.sector && normSchoolCompare(r.schoolName) && seenSchoolSector.has(schoolKey)) {
+                reasons.push('اسم المدرسة مكرر في طلب سابق');
+            } else if (r.sector && normSchoolCompare(r.schoolName)) {
+                seenSchoolSector.set(schoolKey, r._fbKey);
+            }
+
+            if (reasons.length > 0) {
+                rejectionByKey[r._fbKey] = reasons;
+            }
+        });
+
+        return rejectionByKey;
+    }
+
     window.fillFormFromSchoolRequest = function (fbKey) {
         const req = _schoolRequests.find(r => r._fbKey === fbKey);
         if (!req) return;
+
+        // رفض تلقائي لأي طلب مكرر حتى عن طريق الأدمن
+        const rejections = analyzeSchoolRequests();
+        if (rejections[fbKey] && rejections[fbKey].length > 0) {
+            showSchoolsAlert(`⛔ تم رفض طلب المدرسة <b>${escapeHtml(req.schoolName)}</b> تلقائياً بسبب التكرار (${escapeHtml(rejections[fbKey].join(' • '))}) — لا يمكن قبول أو تعبئة الطلبات المكررة حتى من قِبل الإدارة.`, 'error');
+            return;
+        }
+
         const sectorEl = document.getElementById('schools-mgr-sector');
         const listEl = document.getElementById('schools-mgr-list');
         const nameEl = document.getElementById('schools-mgr-name');
@@ -689,28 +752,47 @@
             return;
         }
 
-        tbody.innerHTML = rows.map((r, idx) => `<tr>
-            <td style="text-align:center;">${idx + 1}</td>
-            <td style="font-weight:700; color:#1a2a6c;">${escapeHtml(r.schoolName)}</td>
-            <td>${escapeHtml(r.principalName)}</td>
-            <td style="text-align:center;"><span class="badge-base">${escapeHtml(r.schoolType)}</span></td>
-            <td style="text-align:center;">${escapeHtml(r.sector)}</td>
-            <td style="direction:ltr; text-align:center; font-weight:700;">
-                <a href="tel:${escapeHtml(r.principalPhone)}" style="color:#005b96; text-decoration:none;">${escapeHtml(r.principalPhone)}</a>
-                <div style="font-size:0.72rem; color:#64748b; direction:rtl;">${escapeHtml(formatRequestDate(r.submittedAt))}</div>
-            </td>
-            <td style="text-align:center;">
-                <div style="display:flex; gap:0.3rem; justify-content:center; flex-wrap:wrap;">
-                    <button type="button" class="btn btn-blue" style="padding:0.25rem 0.55rem; font-size:0.78rem;"
-                        data-action="fill-request"
-                        data-key="${escapeHtml(r._fbKey)}">✏️ تعبئة</button>
-                    <button type="button" class="btn btn-red" style="padding:0.25rem 0.55rem; font-size:0.78rem;"
+        const rejections = analyzeSchoolRequests();
+        tbody.innerHTML = rows.map((r, idx) => {
+            const rejReasons = rejections[r._fbKey] || [];
+            const isRejected = rejReasons.length > 0;
+            const rejBadge = isRejected
+                ? `<div style="margin-top:0.25rem;"><span class="badge-dup">⛔ مرفوض (مكرر): ${escapeHtml(rejReasons.join(' • '))}</span></div>`
+                : '';
+            const actionButtons = isRejected
+                ? `<span class="badge-dup" style="margin-left:0.25rem;">⛔ مرفوض</span>
+                   <button type="button" class="btn btn-red" style="padding:0.25rem 0.55rem; font-size:0.78rem;"
                         data-action="delete-request"
                         data-key="${escapeHtml(r._fbKey)}"
-                        data-name="${escapeHtml(r.schoolName)}">🗑️</button>
-                </div>
-            </td>
-        </tr>`).join('');
+                        data-name="${escapeHtml(r.schoolName)}">🗑️ حذف</button>`
+                : `<button type="button" class="btn btn-blue" style="padding:0.25rem 0.55rem; font-size:0.78rem;"
+                        data-action="fill-request"
+                        data-key="${escapeHtml(r._fbKey)}">✏️ تعبئة</button>
+                   <button type="button" class="btn btn-red" style="padding:0.25rem 0.55rem; font-size:0.78rem;"
+                        data-action="delete-request"
+                        data-key="${escapeHtml(r._fbKey)}"
+                        data-name="${escapeHtml(r.schoolName)}">🗑️</button>`;
+
+            return `<tr class="${isRejected ? 'row-duplicate' : ''}">
+                <td style="text-align:center;">${idx + 1}</td>
+                <td style="font-weight:700; color:#1a2a6c;">
+                    ${escapeHtml(r.schoolName)}
+                    ${rejBadge}
+                </td>
+                <td>${escapeHtml(r.principalName)}</td>
+                <td style="text-align:center;"><span class="badge-base">${escapeHtml(r.schoolType)}</span></td>
+                <td style="text-align:center;">${escapeHtml(r.sector)}</td>
+                <td style="direction:ltr; text-align:center; font-weight:700;">
+                    <a href="tel:${escapeHtml(r.principalPhone)}" style="color:#005b96; text-decoration:none;">${escapeHtml(r.principalPhone)}</a>
+                    <div style="font-size:0.72rem; color:#64748b; direction:rtl;">${escapeHtml(formatRequestDate(r.submittedAt))}</div>
+                </td>
+                <td style="text-align:center;">
+                    <div style="display:flex; gap:0.3rem; justify-content:center; align-items:center; flex-wrap:wrap;">
+                        ${actionButtons}
+                    </div>
+                </td>
+            </tr>`;
+        }).join('');
     }
 
     function handleActionButtonClick(e) {
