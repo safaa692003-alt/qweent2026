@@ -44,7 +44,7 @@
         }
 
         .header-inner {
-            max-width: 1100px;
+            max-width: 1420px;
             margin: 0 auto;
             display: flex;
             align-items: center;
@@ -86,10 +86,318 @@
 
         main {
             flex: 1;
-            max-width: 1100px;
+            max-width: 1420px;
             width: 100%;
             margin: 1.5rem auto;
             padding: 0 1rem;
+        }
+
+        .schools-workspace-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 390px;
+            gap: 1.25rem;
+            align-items: start;
+        }
+
+        @media (max-width: 1024px) {
+            .schools-workspace-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .mgr-tabs {
+            display: flex;
+            gap: 0.45rem;
+            flex-wrap: wrap;
+            margin-bottom: 0.85rem;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 0.65rem;
+        }
+
+        .mgr-tab-btn {
+            background: #f1f5f9;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            padding: 0.45rem 0.85rem;
+            font-size: 0.86rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            transition: all 0.15s ease;
+        }
+
+        .mgr-tab-btn:hover {
+            background: #e2e8f0;
+        }
+
+        .mgr-tab-btn.active {
+            background: var(--nav-blue);
+            color: #fff;
+            border-color: var(--nav-blue);
+        }
+
+        .mgr-tab-btn.tab-dup.active {
+            background: #c62828;
+            border-color: #c62828;
+        }
+
+        .tab-count-pill {
+            background: rgba(0, 0, 0, 0.12);
+            padding: 0.05rem 0.45rem;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 800;
+        }
+
+        .mgr-tab-btn.active .tab-count-pill {
+            background: rgba(255, 255, 255, 0.25);
+        }
+
+        .badge-extra {
+            display: inline-block;
+            background: #e8f5e9;
+            color: #1b5e20;
+            border: 1px solid #a5d6a7;
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 0.05rem 0.4rem;
+            border-radius: 4px;
+        }
+
+        .badge-base {
+            display: inline-block;
+            background: #eef2f6;
+            color: #475569;
+            border: 1px solid #cbd5e1;
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 0.05rem 0.4rem;
+            border-radius: 4px;
+        }
+
+        .badge-dup {
+            display: inline-block;
+            background: #ffebee;
+            color: #b71c1c;
+            border: 1px solid #ef9a9a;
+            font-size: 0.74rem;
+            font-weight: 700;
+            padding: 0.08rem 0.45rem;
+            border-radius: 4px;
+        }
+
+        tbody tr.row-duplicate {
+            background: #fff5f5 !important;
+        }
+
+        /* العرض الجانبي لجميع المدارس */
+        .all-schools-sidebar {
+            background: var(--white);
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            border-top: 4px solid var(--gold-yellow);
+            display: flex;
+            flex-direction: column;
+            position: sticky;
+            top: 1rem;
+            max-height: calc(100vh - 2rem);
+            overflow: hidden;
+        }
+
+        @media (max-width: 1024px) {
+            .all-schools-sidebar {
+                position: static;
+                max-height: 620px;
+            }
+        }
+
+        .sidebar-header {
+            background: linear-gradient(135deg, #002b55 0%, #004680 100%);
+            color: #fff;
+            padding: 0.9rem 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        .sidebar-header h3 {
+            font-size: 1rem;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .sidebar-count-badge {
+            background: var(--gold-yellow);
+            color: #1a2a6c;
+            font-weight: 800;
+            font-size: 0.82rem;
+            padding: 0.15rem 0.6rem;
+            border-radius: 999px;
+        }
+
+        .sidebar-filters {
+            padding: 0.75rem 0.85rem;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .sidebar-filters input[type="text"],
+        .sidebar-filters select {
+            width: 100%;
+            padding: 0.48rem 0.7rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 0.86rem;
+            background: #fff;
+        }
+
+        .sidebar-filters input[type="text"]:focus,
+        .sidebar-filters select:focus {
+            outline: none;
+            border-color: var(--nav-blue);
+        }
+
+        .sidebar-filter-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.45rem;
+        }
+
+        .sidebar-dup-toggle {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: #b71c1c;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .sidebar-schools-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0.55rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+        }
+
+        .sidebar-school-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            padding: 0.55rem 0.65rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 7px;
+            background: #fff;
+            transition: border-color 0.15s ease, background 0.15s ease;
+        }
+
+        .sidebar-school-item:hover {
+            border-color: var(--nav-blue);
+            background: #f8fbff;
+        }
+
+        .sidebar-school-item.is-dup {
+            border-color: #ef9a9a;
+            background: #fff5f5;
+        }
+
+        .sidebar-school-info {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .sidebar-school-top {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.3rem;
+            margin-bottom: 0.2rem;
+            font-size: 0.75rem;
+        }
+
+        .sidebar-school-code {
+            direction: ltr;
+            font-weight: 800;
+            color: #0d47a1;
+            background: #e3f2fd;
+            padding: 0.05rem 0.4rem;
+            border-radius: 4px;
+        }
+
+        .sidebar-school-sector {
+            color: #334155;
+            font-weight: 700;
+        }
+
+        .sidebar-school-stage {
+            color: #64748b;
+        }
+
+        .sidebar-school-name {
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            line-height: 1.35;
+            word-break: break-word;
+        }
+
+        .sidebar-dup-tag {
+            margin-top: 0.2rem;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #b71c1c;
+        }
+
+        .btn-icon-delete {
+            flex-shrink: 0;
+            width: 32px;
+            height: 32px;
+            border: 1px solid #ffcdd2;
+            background: #ffebee;
+            color: #c62828;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+
+        .btn-icon-delete:hover {
+            background: #c62828;
+            color: #fff;
+            border-color: #c62828;
+        }
+
+        .sidebar-empty {
+            text-align: center;
+            color: #64748b;
+            padding: 2rem 1rem;
+            font-size: 0.9rem;
+        }
+
+        .sidebar-footer {
+            padding: 0.55rem 0.85rem;
+            background: #f1f5f9;
+            border-top: 1px solid #e2e8f0;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #475569;
+            text-align: center;
         }
 
         .card {
@@ -259,29 +567,128 @@
             <button type="button" id="schools-login-btn" class="btn btn-blue" style="width:100%;" onclick="schoolsAdminLogin()">تسجيل الدخول</button>
         </section>
 
-        <!-- لوحة إدارة المدارس المستقلة -->
+        <!-- لوحة إدارة المدارس المستقلة + العرض الجانبي لجميع المدارس -->
         <section id="schools-manager-section" class="hidden">
-            <div class="card" id="admin-schools-manager-card">
-                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.8rem; margin-bottom:0.8rem;">
-                    <h2 style="color:var(--primary-blue); margin:0;">➕ إضافة مدرسة جديدة وكودها حسب القطاع</h2>
-                    <div style="font-size:0.92rem; color:#444;">
-                        المضافة من الإدارة: <b id="schools-mgr-extra-count" style="color:#1e7e34;">0</b>
-                        &nbsp;|&nbsp;
-                        إجمالي المدارس: <b id="schools-mgr-total-count" style="color:var(--nav-blue);">0</b>
+            <div class="schools-workspace-layout">
+                <!-- العمود الرئيسي: إضافة وإدارة وحذف المدارس -->
+                <div class="card" id="admin-schools-manager-card" style="margin-bottom:0;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.8rem; margin-bottom:0.8rem;">
+                        <h2 style="color:var(--primary-blue); margin:0;">➕ إضافة مدرسة جديدة وكودها حسب القطاع</h2>
+                        <div style="font-size:0.9rem; color:#444;">
+                            المضافة: <b id="schools-mgr-extra-count" style="color:#1e7e34;">0</b>
+                            &nbsp;|&nbsp;
+                            المكررة: <b id="schools-mgr-dup-count" style="color:#c62828;">0</b>
+                            &nbsp;|&nbsp;
+                            المحذوفة: <b id="schools-mgr-deleted-count" style="color:#64748b;">0</b>
+                            &nbsp;|&nbsp;
+                            الإجمالي: <b id="schools-mgr-total-count" style="color:var(--nav-blue);">0</b>
+                        </div>
+                    </div>
+                    <p style="font-size:0.9rem; color:#555; margin-bottom:1rem;">
+                        أي مدرسة تضيفها أو تحذفها هنا تُحفظ مباشرةً في قاعدة البيانات (Firebase) وتُحدَّث فوراً في قوائم الاختيار للطلبة والإدارة والمدراء حسب القطاع والمرحلة دون الحاجة لرفع أي ملفات.
+                    </p>
+
+                    <div id="schools-mgr-alert" style="display:none; padding:0.85rem 1rem; border-radius:6px; margin-bottom:1rem; border:1px solid transparent; font-size:0.92rem; line-height:1.6;"></div>
+
+                    <div style="background:#f8f9fa; padding:1.1rem; border-radius:8px; border:1px solid #e0e6ed; margin-bottom:1.2rem;">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>القطاع (المنطقة)</label>
+                                <select id="schools-mgr-sector">
+                                    <option value="">اختر القطاع (المنطقة)</option>
+                                    <option value="السماوة">السماوة</option>
+                                    <option value="الخضر">الخضر</option>
+                                    <option value="الرميثة">الرميثة</option>
+                                    <option value="الوركاء">الوركاء</option>
+                                    <option value="السوير">السوير</option>
+                                    <option value="الكرامة">الكرامة</option>
+                                    <option value="الهلال">الهلال</option>
+                                    <option value="المجد">المجد</option>
+                                    <option value="النجمي">النجمي</option>
+                                    <option value="السلمان">السلمان</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>نوع المدرسة (المرحلة)</label>
+                                <select id="schools-mgr-list">
+                                    <option value="1">ابتدائية (قائمة 1)</option>
+                                    <option value="2">متوسطة / ثانوية / إعدادية (قائمة 2)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>كود المدرسة</label>
+                                <div style="display:flex; gap:0.45rem;">
+                                    <input type="text" id="schools-mgr-code" maxlength="12" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="مثال: A650 أو B350" style="flex:1;">
+                                    <button type="button" class="btn btn-gold" onclick="window.suggestNextSchoolCode()" style="white-space:nowrap; padding:0.5rem 0.8rem; font-size:0.86rem;">✨ كود تلقائي</button>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>اسم المدرسة</label>
+                                <input type="text" id="schools-mgr-name" placeholder="أدخل اسم المدرسة الكامل">
+                            </div>
+                        </div>
+                        <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+                            <button type="button" class="btn btn-blue" onclick="window.verifyNewSchool()">🔍 تحقق من عدم التكرار</button>
+                            <button type="button" class="btn btn-green" id="schools-mgr-add-btn" onclick="window.addNewSchoolFromAdmin()">➕ إضافة المدرسة</button>
+                        </div>
+                    </div>
+
+                    <!-- تبويبات العرض وحذف المدارس المكررة -->
+                    <div class="mgr-tabs">
+                        <button type="button" class="mgr-tab-btn active" data-schools-tab="extra" onclick="window.setSchoolsManagerView('extra')">
+                            ➕ المضافة من الإدارة
+                        </button>
+                        <button type="button" class="mgr-tab-btn tab-dup" data-schools-tab="duplicates" onclick="window.setSchoolsManagerView('duplicates')">
+                            ⚠️ المدارس المكررة
+                        </button>
+                        <button type="button" class="mgr-tab-btn" data-schools-tab="all" onclick="window.setSchoolsManagerView('all')">
+                            📚 جميع المدارس
+                        </button>
+                        <button type="button" class="mgr-tab-btn" data-schools-tab="deleted" onclick="window.setSchoolsManagerView('deleted')">
+                            ♻️ المحذوفة (استعادة)
+                        </button>
+                    </div>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.6rem; margin-bottom:0.7rem;">
+                        <input type="text" id="schools-mgr-search" oninput="window.filterSchoolsManagerList()" placeholder="🔍 بحث باسم المدرسة أو الكود أو القطاع..." style="flex:1; min-width:220px; padding:0.6rem 0.9rem; border:1px solid #ccc; border-radius:6px; font-size:0.92rem;">
+                        <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.9rem; cursor:pointer; color:#333;">
+                            <input type="checkbox" id="schools-mgr-search-all" onchange="window.filterSchoolsManagerList()">
+                            البحث في كامل قائمة المدارس الأساسية أيضاً
+                        </label>
+                    </div>
+
+                    <div class="table-container" style="max-height:460px; overflow-y:auto;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th style="width:45px;">#</th>
+                                    <th style="width:105px;">الكود</th>
+                                    <th>اسم المدرسة</th>
+                                    <th style="width:110px;">القطاع</th>
+                                    <th style="width:155px;">المرحلة</th>
+                                    <th style="width:105px;">إجراء</th>
+                                </tr>
+                            </thead>
+                            <tbody id="schools-mgr-tbody">
+                                <tr><td colspan="6" style="text-align:center; color:#777; padding:1rem;">جاري التحميل...</td></tr>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
-                <p style="font-size:0.9rem; color:#555; margin-bottom:1rem;">
-                    أي مدرسة تضيفها هنا تُحفظ مباشرةً في قاعدة البيانات (Firebase) وتظهر فوراً في قوائم الاختيار للطلبة والإدارة والمدراء حسب القطاع والمرحلة دون الحاجة لرفع أي ملفات.
-                </p>
 
-                <div id="schools-mgr-alert" style="display:none; padding:0.85rem 1rem; border-radius:6px; margin-bottom:1rem; border:1px solid transparent; font-size:0.92rem; line-height:1.6;"></div>
-
-                <div style="background:#f8f9fa; padding:1.1rem; border-radius:8px; border:1px solid #e0e6ed; margin-bottom:1.2rem;">
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label>القطاع (المنطقة)</label>
-                            <select id="schools-mgr-sector">
-                                <option value="">اختر القطاع (المنطقة)</option>
+                <!-- العرض الجانبي الذي يستعرض جميع المدارس -->
+                <aside class="all-schools-sidebar" id="all-schools-sidebar" aria-label="قائمة جميع المدارس">
+                    <div class="sidebar-header">
+                        <h3>📋 جميع المدارس</h3>
+                        <span class="sidebar-count-badge" id="sidebar-schools-count">0</span>
+                    </div>
+                    <div class="sidebar-filters">
+                        <input type="text" id="sidebar-schools-search" oninput="window.filterAllSchoolsSidebar()" placeholder="🔍 ابحث بالاسم أو الكود...">
+                        <div class="sidebar-filter-row">
+                            <select id="sidebar-schools-sector" onchange="window.filterAllSchoolsSidebar()">
+                                <option value="">كل القطاعات</option>
                                 <option value="السماوة">السماوة</option>
                                 <option value="الخضر">الخضر</option>
                                 <option value="الرميثة">الرميثة</option>
@@ -293,59 +700,24 @@
                                 <option value="النجمي">النجمي</option>
                                 <option value="السلمان">السلمان</option>
                             </select>
-                        </div>
-                        <div class="form-group">
-                            <label>نوع المدرسة (المرحلة)</label>
-                            <select id="schools-mgr-list">
-                                <option value="1">ابتدائية (قائمة 1)</option>
-                                <option value="2">متوسطة / ثانوية / إعدادية (قائمة 2)</option>
+                            <select id="sidebar-schools-stage" onchange="window.filterAllSchoolsSidebar()">
+                                <option value="">كل المراحل</option>
+                                <option value="1">ابتدائية</option>
+                                <option value="2">متوسطة / ثانوية</option>
                             </select>
                         </div>
+                        <label class="sidebar-dup-toggle">
+                            <input type="checkbox" id="sidebar-schools-dup-only" onchange="window.filterAllSchoolsSidebar()">
+                            عرض المدارس المكررة فقط
+                        </label>
                     </div>
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label>كود المدرسة</label>
-                            <div style="display:flex; gap:0.45rem;">
-                                <input type="text" id="schools-mgr-code" maxlength="12" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="مثال: A650 أو B350" style="flex:1;">
-                                <button type="button" class="btn btn-gold" onclick="window.suggestNextSchoolCode()" style="white-space:nowrap; padding:0.5rem 0.8rem; font-size:0.86rem;">✨ كود تلقائي</button>
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label>اسم المدرسة</label>
-                            <input type="text" id="schools-mgr-name" placeholder="أدخل اسم المدرسة الكامل">
-                        </div>
+                    <div class="sidebar-schools-list" id="sidebar-schools-list">
+                        <div class="sidebar-empty">جاري تحميل المدارس...</div>
                     </div>
-                    <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
-                        <button type="button" class="btn btn-blue" onclick="window.verifyNewSchool()">🔍 تحقق من عدم التكرار</button>
-                        <button type="button" class="btn btn-green" id="schools-mgr-add-btn" onclick="window.addNewSchoolFromAdmin()">➕ إضافة المدرسة</button>
+                    <div class="sidebar-footer" id="sidebar-schools-summary">
+                        عرض 0 من أصل 0 مدرسة
                     </div>
-                </div>
-
-                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.6rem; margin-bottom:0.7rem;">
-                    <input type="text" id="schools-mgr-search" oninput="window.filterSchoolsManagerList()" placeholder="🔍 بحث باسم المدرسة أو الكود أو القطاع..." style="flex:1; min-width:220px; padding:0.6rem 0.9rem; border:1px solid #ccc; border-radius:6px; font-size:0.92rem;">
-                    <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.9rem; cursor:pointer; color:#333;">
-                        <input type="checkbox" id="schools-mgr-search-all" onchange="window.filterSchoolsManagerList()">
-                        البحث في كامل قائمة المدارس الأساسية أيضاً
-                    </label>
-                </div>
-
-                <div class="table-container" style="max-height:420px; overflow-y:auto;">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th style="width:50px;">#</th>
-                                <th style="width:120px;">الكود</th>
-                                <th>اسم المدرسة</th>
-                                <th style="width:120px;">القطاع</th>
-                                <th style="width:170px;">المرحلة</th>
-                                <th style="width:120px;">إجراء</th>
-                            </tr>
-                        </thead>
-                        <tbody id="schools-mgr-tbody">
-                            <tr><td colspan="6" style="text-align:center; color:#777; padding:1rem;">جاري التحميل...</td></tr>
-                        </tbody>
-                    </table>
-                </div>
+                </aside>
             </div>
         </section>
     </main>

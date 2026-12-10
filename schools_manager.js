@@ -4,10 +4,16 @@
 (function () {
     const FB_NODE = 'schools_extra';
     const LS_KEY = 'schools_extra';
+    const FB_DELETED_NODE = 'schools_deleted';
+    const LS_DELETED_KEY = 'schools_deleted';
+
     let _baseSchools = null;
     let _extraSchools = [];
-    let _loadedFromFirebase = false;
+    let _deletedSchoolsMap = {};
+    let _loadedExtraFromFirebase = false;
+    let _loadedDeletedFromFirebase = false;
     let _loadPromise = null;
+    let _activeView = 'extra'; // 'extra' | 'duplicates' | 'all' | 'deleted'
 
     function getFirebaseDb() {
         if (typeof db !== 'undefined' && db && typeof db.ref === 'function') return db;
@@ -45,6 +51,10 @@
         return toAsciiDigits(code).trim().replace(/\s+/g, '').toUpperCase();
     }
 
+    function safeFirebaseKey(code) {
+        return cleanSchoolCode(code).replace(/[.#$\[\]\/]/g, '_');
+    }
+
     function cleanSchoolName(name) {
         return String(name || '').trim().replace(/\s+/g, ' ');
     }
@@ -55,10 +65,18 @@
         }
         return String(str || '')
             .trim()
+            .replace(/[\u064B-\u065F\u0670]/g, '')
             .replace(/[أإآٱ]/g, 'ا')
             .replace(/ة/g, 'ه')
             .replace(/ى/g, 'ي')
             .replace(/\s+/g, ' ');
+    }
+
+    function normLooseName(str) {
+        return normArabic(str)
+            .replace(/[()\-_.,\/]/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
     }
 
     function escapeHtml(str) {
@@ -66,13 +84,44 @@
             .replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;');
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function isBaseSchoolDeleted(code) {
+        const c = cleanSchoolCode(code);
+        return Boolean(c && _deletedSchoolsMap[c]);
+    }
+
+    function getActiveBaseSchools() {
+        return captureBaseSchools().filter(s => s && !isBaseSchoolDeleted(s.code));
+    }
+
+    function getAllTaggedActiveSchools() {
+        const extraTagged = _extraSchools.map(x => ({
+            code: x.code,
+            name: x.name,
+            sector: x.sector,
+            list: String(x.list || '1'),
+            addedAt: x.addedAt || '',
+            _fbKey: x._fbKey || '',
+            _source: 'extra'
+        }));
+        const baseTagged = getActiveBaseSchools().map(x => ({
+            code: cleanSchoolCode(x.code),
+            name: cleanSchoolName(x.name),
+            sector: String(x.sector || '').trim(),
+            list: String(x.list || '1').trim(),
+            _fbKey: '',
+            _source: 'base'
+        }));
+        return extraTagged.concat(baseTagged);
     }
 
     function mergeIntoSchoolArrays() {
-        const base = captureBaseSchools();
+        const activeBase = getActiveBaseSchools();
         const targets = getTargetSchoolArrays();
-        const merged = base.concat(_extraSchools.map(s => ({
+        const merged = activeBase.concat(_extraSchools.map(s => ({
             code: s.code,
             name: s.name,
             sector: s.sector,
@@ -86,6 +135,7 @@
             }
         });
         window.SCHOOLS_EXTRA = _extraSchools;
+        window.SCHOOLS_DELETED = Object.values(_deletedSchoolsMap);
     }
 
     function refreshDependentUIs() {
@@ -112,7 +162,7 @@
         } catch (_) {}
     }
 
-    function applySnapshot(snapshot) {
+    function applyExtraSnapshot(snapshot) {
         const list = [];
         if (snapshot && typeof snapshot.forEach === 'function') {
             snapshot.forEach(child => {
@@ -130,24 +180,63 @@
             });
         }
         _extraSchools = list;
-        _loadedFromFirebase = true;
+        _loadedExtraFromFirebase = true;
         try {
             localStorage.setItem(LS_KEY, JSON.stringify(list));
         } catch (_) {}
         mergeIntoSchoolArrays();
         refreshDependentUIs();
-        renderSchoolsList();
+        renderAllViews();
+    }
+
+    function applyDeletedSnapshot(snapshot) {
+        const map = {};
+        if (snapshot && typeof snapshot.forEach === 'function') {
+            snapshot.forEach(child => {
+                const val = child.val();
+                if (val && val.code) {
+                    const c = cleanSchoolCode(val.code);
+                    map[c] = {
+                        code: c,
+                        name: cleanSchoolName(val.name || ''),
+                        sector: String(val.sector || '').trim(),
+                        list: String(val.list || '1').trim(),
+                        deletedAt: val.deletedAt || '',
+                        _fbKey: child.key
+                    };
+                }
+            });
+        }
+        _deletedSchoolsMap = map;
+        _loadedDeletedFromFirebase = true;
+        try {
+            localStorage.setItem(LS_DELETED_KEY, JSON.stringify(map));
+        } catch (_) {}
+        mergeIntoSchoolArrays();
+        refreshDependentUIs();
+        renderAllViews();
     }
 
     function hydrateFromCache() {
         captureBaseSchools();
+        let changed = false;
         try {
             const cached = JSON.parse(localStorage.getItem(LS_KEY) || '[]');
             if (Array.isArray(cached) && cached.length > 0) {
                 _extraSchools = cached;
-                mergeIntoSchoolArrays();
+                changed = true;
             }
         } catch (_) {}
+        try {
+            const cachedDel = JSON.parse(localStorage.getItem(LS_DELETED_KEY) || '{}');
+            if (cachedDel && typeof cachedDel === 'object' && !Array.isArray(cachedDel)) {
+                _deletedSchoolsMap = cachedDel;
+                changed = true;
+            }
+        } catch (_) {}
+        if (changed) {
+            mergeIntoSchoolArrays();
+        }
     }
 
     function initFirebaseSync() {
@@ -156,29 +245,37 @@
         if (!fbDb) return;
         try {
             fbDb.ref(FB_NODE).on('value', (snapshot) => {
-                applySnapshot(snapshot);
+                applyExtraSnapshot(snapshot);
             }, (err) => {
                 console.warn('schools_extra listener warning:', err);
             });
         } catch (e) {
             console.warn('schools_extra init warning:', e);
         }
+        try {
+            fbDb.ref(FB_DELETED_NODE).on('value', (snapshot) => {
+                applyDeletedSnapshot(snapshot);
+            }, (err) => {
+                console.warn('schools_deleted listener warning:', err);
+            });
+        } catch (e) {
+            console.warn('schools_deleted init warning:', e);
+        }
     }
 
     window.ensureExtraSchoolsLoaded = async function () {
-        if (_loadedFromFirebase) return _extraSchools;
+        if (_loadedExtraFromFirebase && _loadedDeletedFromFirebase) return _extraSchools;
         const fbDb = getFirebaseDb();
         if (!fbDb) return _extraSchools;
         if (!_loadPromise) {
-            _loadPromise = fbDb.ref(FB_NODE).once('value')
-                .then(snapshot => {
-                    applySnapshot(snapshot);
-                    return _extraSchools;
+            _loadPromise = Promise.all([
+                fbDb.ref(FB_NODE).once('value').then(snap => applyExtraSnapshot(snap)).catch(err => {
+                    console.warn('ensureExtraSchoolsLoaded extra warning:', err);
+                }),
+                fbDb.ref(FB_DELETED_NODE).once('value').then(snap => applyDeletedSnapshot(snap)).catch(err => {
+                    console.warn('ensureExtraSchoolsLoaded deleted warning:', err);
                 })
-                .catch(err => {
-                    console.warn('ensureExtraSchoolsLoaded warning:', err);
-                    return _extraSchools;
-                });
+            ]).then(() => _extraSchools);
         }
         return _loadPromise;
     };
@@ -186,8 +283,67 @@
     function getAllSchools() {
         const targets = getTargetSchoolArrays();
         if (targets.length > 0) return targets[0];
-        return captureBaseSchools().concat(_extraSchools);
+        return getActiveBaseSchools().concat(_extraSchools);
     }
+
+    function getSchoolUniqueId(s) {
+        if (s._source === 'extra' && s._fbKey) return 'extra:' + s._fbKey;
+        return 'base:' + cleanSchoolCode(s.code) + ':' + normLooseName(s.name) + ':' + String(s.sector || '').trim();
+    }
+
+    // كشف المدارس المكررة (بالكود أو بالاسم في نفس القطاع أو في قطاع آخر)
+    function analyzeDuplicates(taggedSchools) {
+        const byCode = {};
+        const byNameSector = {};
+        const byNameAny = {};
+
+        taggedSchools.forEach(s => {
+            const c = cleanSchoolCode(s.code);
+            const n = normLooseName(s.name);
+            const sec = String(s.sector || '').trim();
+            if (c) (byCode[c] = byCode[c] || []).push(s);
+            if (n && sec) (byNameSector[sec + '|' + n] = byNameSector[sec + '|' + n] || []).push(s);
+            if (n) (byNameAny[n] = byNameAny[n] || []).push(s);
+        });
+
+        const dupInfoById = {};
+        const dupList = [];
+
+        taggedSchools.forEach(s => {
+            const id = getSchoolUniqueId(s);
+            const c = cleanSchoolCode(s.code);
+            const n = normLooseName(s.name);
+            const sec = String(s.sector || '').trim();
+            const reasons = [];
+
+            if (c && byCode[c] && byCode[c].length > 1) {
+                reasons.push('كود مكرر');
+            }
+            if (n && sec && byNameSector[sec + '|' + n] && byNameSector[sec + '|' + n].length > 1) {
+                reasons.push('اسم مكرر في نفس القطاع');
+            } else if (n && byNameAny[n] && byNameAny[n].length > 1) {
+                reasons.push('اسم مكرر في قطاع آخر');
+            }
+
+            if (reasons.length > 0) {
+                dupInfoById[id] = reasons;
+                dupList.push({ ...s, _dupReasons: reasons });
+            }
+        });
+
+        // ترتيب المكررة بحيث تظهر المجموعات المتطابقة بجانب بعضها
+        dupList.sort((a, b) => {
+            const ka = normLooseName(a.name) + '|' + cleanSchoolCode(a.code);
+            const kb = normLooseName(b.name) + '|' + cleanSchoolCode(b.code);
+            return ka.localeCompare(kb, 'ar');
+        });
+
+        return { dupInfoById, dupList };
+    }
+
+    window.getDuplicateSchoolsReport = function () {
+        return analyzeDuplicates(getAllTaggedActiveSchools()).dupList;
+    };
 
     function findExistingSchool(code, name, sector) {
         const all = getAllSchools();
@@ -238,7 +394,7 @@
         const codeEl = document.getElementById('schools-mgr-code');
         const listType = listEl ? listEl.value : '1';
         const prefix = listType === '2' ? 'B' : 'A';
-        const all = getAllSchools();
+        const all = captureBaseSchools().concat(_extraSchools);
         let maxNum = 0;
         const re = new RegExp('^' + prefix + '(\\d+)$');
 
@@ -343,31 +499,127 @@
         }
     };
 
-    window.deleteExtraSchool = async function (fbKey, name, code) {
-        if (!fbKey) return;
-        if (!confirm(`هل أنت متأكد من حذف المدرسة "${name}" (${code})؟`)) return;
+    window.deleteSchoolFromAdmin = async function (source, fbKeyOrCode, name, code, sector, listType) {
+        const cleanCode = cleanSchoolCode(code || fbKeyOrCode);
+        const cleanName = cleanSchoolName(name || '');
+        const cleanSector = String(sector || '').trim();
+        const sourceLabel = source === 'extra' ? 'المضافة من الإدارة' : 'القائمة الأساسية';
+
+        const confirmMsg = `هل أنت متأكد من حذف المدرسة:\n"${cleanName}" (${cleanCode})\nالقطاع: ${cleanSector || 'غير محدد'} — [${sourceLabel}]؟\n\nسيتم إزالتها فوراً من قوائم الطلبة والإدارة والمدراء.`;
+        if (!confirm(confirmMsg)) return;
+
         const fbDb = getFirebaseDb();
-        if (!fbDb) return;
+        if (!fbDb) {
+            showSchoolsAlert('تعذر الاتصال بقاعدة البيانات Firebase.', 'error');
+            return;
+        }
+
         try {
-            await fbDb.ref(`${FB_NODE}/${fbKey}`).remove();
-            showSchoolsAlert(`🗑️ تم حذف المدرسة <b>${escapeHtml(name)}</b> (${escapeHtml(code)}) بنجاح.`, 'warn');
+            if (source === 'extra' && fbKeyOrCode) {
+                await fbDb.ref(`${FB_NODE}/${fbKeyOrCode}`).remove();
+            } else {
+                const safeKey = safeFirebaseKey(cleanCode);
+                if (!safeKey) return;
+                await fbDb.ref(`${FB_DELETED_NODE}/${safeKey}`).set({
+                    code: cleanCode,
+                    name: cleanName,
+                    sector: cleanSector,
+                    list: String(listType || '1'),
+                    deletedAt: new Date().toISOString()
+                });
+            }
+            showSchoolsAlert(`🗑️ تم حذف المدرسة <b>${escapeHtml(cleanName)}</b> (${escapeHtml(cleanCode)}) بنجاح وتحديث القوائم فوراً.`, 'warn');
         } catch (err) {
             showSchoolsAlert('❌ تعذر الحذف: ' + escapeHtml(err && err.message ? err.message : err), 'error');
         }
     };
 
+    window.deleteExtraSchool = async function (fbKey, name, code) {
+        return window.deleteSchoolFromAdmin('extra', fbKey, name, code, '', '1');
+    };
+
+    window.restoreDeletedSchool = async function (code, name) {
+        const cleanCode = cleanSchoolCode(code);
+        if (!cleanCode) return;
+        if (!confirm(`هل تريد استعادة المدرسة المحذوفة "${name}" (${cleanCode}) إلى القوائم؟`)) return;
+        const fbDb = getFirebaseDb();
+        if (!fbDb) {
+            showSchoolsAlert('تعذر الاتصال بقاعدة البيانات Firebase.', 'error');
+            return;
+        }
+        try {
+            const safeKey = safeFirebaseKey(cleanCode);
+            await fbDb.ref(`${FB_DELETED_NODE}/${safeKey}`).remove();
+            showSchoolsAlert(`♻️ تمت استعادة المدرسة <b>${escapeHtml(name)}</b> (${escapeHtml(cleanCode)}) بنجاح.`, 'success');
+        } catch (err) {
+            showSchoolsAlert('❌ تعذر الاستعادة: ' + escapeHtml(err && err.message ? err.message : err), 'error');
+        }
+    };
+
+    window.setSchoolsManagerView = function (view) {
+        _activeView = view || 'extra';
+        document.querySelectorAll('[data-schools-tab]').forEach(btn => {
+            btn.classList.toggle('active', btn.getAttribute('data-schools-tab') === _activeView);
+        });
+        renderSchoolsList();
+    };
+
+    function handleActionButtonClick(e) {
+        const delBtn = e.target.closest('[data-action="delete-school"]');
+        if (delBtn) {
+            window.deleteSchoolFromAdmin(
+                delBtn.getAttribute('data-source'),
+                delBtn.getAttribute('data-key'),
+                delBtn.getAttribute('data-name'),
+                delBtn.getAttribute('data-code'),
+                delBtn.getAttribute('data-sector'),
+                delBtn.getAttribute('data-list')
+            );
+            return;
+        }
+        const restoreBtn = e.target.closest('[data-action="restore-school"]');
+        if (restoreBtn) {
+            window.restoreDeletedSchool(
+                restoreBtn.getAttribute('data-code'),
+                restoreBtn.getAttribute('data-name')
+            );
+        }
+    }
+
+    function bindDelegatedEvents() {
+        const tbody = document.getElementById('schools-mgr-tbody');
+        if (tbody && !tbody._schoolsBound) {
+            tbody.addEventListener('click', handleActionButtonClick);
+            tbody._schoolsBound = true;
+        }
+        const sidebarList = document.getElementById('sidebar-schools-list');
+        if (sidebarList && !sidebarList._schoolsBound) {
+            sidebarList.addEventListener('click', handleActionButtonClick);
+            sidebarList._schoolsBound = true;
+        }
+    }
+
     function renderSchoolsList() {
+        bindDelegatedEvents();
+
         const tbody = document.getElementById('schools-mgr-tbody');
         const extraCountEl = document.getElementById('schools-mgr-extra-count');
         const totalCountEl = document.getElementById('schools-mgr-total-count');
+        const dupCountEl = document.getElementById('schools-mgr-dup-count');
+        const deletedCountEl = document.getElementById('schools-mgr-deleted-count');
         const searchEl = document.getElementById('schools-mgr-search');
         const searchAllEl = document.getElementById('schools-mgr-search-all');
 
-        const baseList = captureBaseSchools();
+        const allTagged = getAllTaggedActiveSchools();
         const extraList = _extraSchools;
+        const deletedList = Object.values(_deletedSchoolsMap);
+        const { dupInfoById, dupList } = analyzeDuplicates(allTagged);
 
         if (extraCountEl) extraCountEl.textContent = extraList.length.toLocaleString('en-US');
-        if (totalCountEl) totalCountEl.textContent = (baseList.length + extraList.length).toLocaleString('en-US');
+        if (totalCountEl) totalCountEl.textContent = allTagged.length.toLocaleString('en-US');
+        if (dupCountEl) dupCountEl.textContent = dupList.length.toLocaleString('en-US');
+        if (deletedCountEl) deletedCountEl.textContent = deletedList.length.toLocaleString('en-US');
+
         if (!tbody) return;
 
         const q = (searchEl ? searchEl.value : '').trim();
@@ -375,57 +627,195 @@
         const normQ = normArabic(q);
         const normQCode = cleanSchoolCode(q);
 
-        let rowsToShow = [];
-        if (searchAll && q.length >= 2) {
-            const extraTagged = extraList.slice().reverse().map(x => ({ ...x, _source: 'extra' }));
-            const baseTagged = baseList.map(x => ({ ...x, _source: 'base' }));
-            rowsToShow = extraTagged.concat(baseTagged).filter(s => {
-                return (normQ && (normArabic(s.name).includes(normQ) || normArabic(s.sector).includes(normQ))) ||
-                    (normQCode && cleanSchoolCode(s.code).includes(normQCode));
-            }).slice(0, 100);
-        } else {
-            rowsToShow = extraList.slice().reverse().map(x => ({ ...x, _source: 'extra' }));
-            if (q) {
-                rowsToShow = rowsToShow.filter(s => {
-                    return (normQ && (normArabic(s.name).includes(normQ) || normArabic(s.sector).includes(normQ))) ||
-                        (normQCode && cleanSchoolCode(s.code).includes(normQCode));
-                });
+        const matchesQuery = (s) => {
+            if (!q) return true;
+            return (normQ && (normArabic(s.name).includes(normQ) || normArabic(s.sector).includes(normQ))) ||
+                (normQCode && cleanSchoolCode(s.code).includes(normQCode));
+        };
+
+        if (_activeView === 'deleted') {
+            const rows = deletedList.slice().reverse().filter(matchesQuery);
+            if (rows.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#777; padding:1.2rem;">${
+                    q ? 'لا توجد مدارس محذوفة مطابقة للبحث.' : 'لا توجد مدارس محذوفة من القائمة الأساسية.'
+                }</td></tr>`;
+                return;
             }
+            tbody.innerHTML = rows.map((s, idx) => {
+                const stageLabel = String(s.list) === '1' ? 'ابتدائية' : 'متوسطة/ثانوية/إعدادية';
+                return `<tr>
+                    <td style="text-align:center;">${idx + 1}</td>
+                    <td style="direction:ltr; text-align:center; font-weight:bold; color:#888; text-decoration:line-through;">${escapeHtml(s.code)}</td>
+                    <td style="color:#666;">${escapeHtml(s.name)}</td>
+                    <td style="text-align:center;">${escapeHtml(s.sector)}</td>
+                    <td style="text-align:center; font-size:0.85rem;">${stageLabel}</td>
+                    <td style="text-align:center;">
+                        <button type="button" class="btn btn-green" style="padding:0.25rem 0.6rem; font-size:0.8rem;"
+                            data-action="restore-school"
+                            data-code="${escapeHtml(s.code)}"
+                            data-name="${escapeHtml(s.name)}">♻️ استعادة</button>
+                    </td>
+                </tr>`;
+            }).join('');
+            return;
+        }
+
+        let rowsToShow = [];
+        if (_activeView === 'duplicates') {
+            rowsToShow = dupList.filter(matchesQuery);
+        } else if (_activeView === 'all' || (searchAll && q.length >= 2)) {
+            rowsToShow = allTagged.filter(matchesQuery).slice(0, 200);
+        } else {
+            rowsToShow = _extraSchools.slice().reverse().map(x => ({ ...x, _source: 'extra' })).filter(matchesQuery);
         }
 
         if (rowsToShow.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#777; padding:1rem;">${
-                q ? 'لا توجد مدارس مطابقة للبحث.' : 'لا توجد مدارس مضافة من لوحة التحكم بعد.'
-            }</td></tr>`;
+            let emptyMsg = 'لا توجد مدارس مضافة من لوحة التحكم بعد.';
+            if (_activeView === 'duplicates') {
+                emptyMsg = q ? 'لا توجد مدارس مكررة مطابقة للبحث.' : '✅ لا توجد مدارس مكررة حالياً في قاعدة البيانات.';
+            } else if (q) {
+                emptyMsg = 'لا توجد مدارس مطابقة للبحث.';
+            }
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#777; padding:1.2rem;">${emptyMsg}</td></tr>`;
             return;
         }
 
         tbody.innerHTML = rowsToShow.map((s, idx) => {
             const stageLabel = String(s.list) === '1' ? 'ابتدائية' : 'متوسطة/ثانوية/إعدادية';
-            const actionCell = s._source === 'extra' && s._fbKey
-                ? `<button type="button" class="btn btn-gold" style="padding:0.25rem 0.6rem; font-size:0.8rem; background:#d32f2f; color:#fff;" onclick="window.deleteExtraSchool('${escapeHtml(s._fbKey)}', '${escapeHtml(s.name)}', '${escapeHtml(s.code)}')">🗑️ حذف</button>`
-                : `<span style="font-size:0.8rem; color:#666;">القائمة الأساسية</span>`;
-            return `<tr>
+            const id = getSchoolUniqueId(s);
+            const dupReasons = s._dupReasons || dupInfoById[id] || [];
+            const dupBadge = dupReasons.length > 0
+                ? `<div style="margin-top:0.2rem;"><span class="badge-dup">⚠️ ${escapeHtml(dupReasons.join(' • '))}</span></div>`
+                : '';
+            const sourceBadge = s._source === 'extra'
+                ? `<span class="badge-extra">مضافة</span>`
+                : `<span class="badge-base">أساسية</span>`;
+            const deleteBtn = `<button type="button" class="btn btn-red" style="padding:0.25rem 0.6rem; font-size:0.8rem;"
+                data-action="delete-school"
+                data-source="${s._source}"
+                data-key="${escapeHtml(s._source === 'extra' ? s._fbKey : s.code)}"
+                data-name="${escapeHtml(s.name)}"
+                data-code="${escapeHtml(s.code)}"
+                data-sector="${escapeHtml(s.sector)}"
+                data-list="${escapeHtml(s.list)}">🗑️ حذف</button>`;
+
+            return `<tr class="${dupReasons.length > 0 ? 'row-duplicate' : ''}">
                 <td style="text-align:center;">${idx + 1}</td>
                 <td style="direction:ltr; text-align:center; font-weight:bold; color:#0d47a1;">${escapeHtml(s.code)}</td>
-                <td>${escapeHtml(s.name)}</td>
+                <td>
+                    <div style="display:flex; align-items:center; gap:0.4rem; flex-wrap:wrap;">
+                        <span>${escapeHtml(s.name)}</span>
+                        ${sourceBadge}
+                    </div>
+                    ${dupBadge}
+                </td>
                 <td style="text-align:center;">${escapeHtml(s.sector)}</td>
                 <td style="text-align:center; font-size:0.85rem;">${stageLabel}</td>
-                <td style="text-align:center;">${actionCell}</td>
+                <td style="text-align:center;">${deleteBtn}</td>
             </tr>`;
         }).join('');
     }
 
+    function renderAllSchoolsSidebar() {
+        bindDelegatedEvents();
+
+        const listEl = document.getElementById('sidebar-schools-list');
+        if (!listEl) return;
+
+        const countBadge = document.getElementById('sidebar-schools-count');
+        const footerSummary = document.getElementById('sidebar-schools-summary');
+        const searchEl = document.getElementById('sidebar-schools-search');
+        const sectorEl = document.getElementById('sidebar-schools-sector');
+        const stageEl = document.getElementById('sidebar-schools-stage');
+        const dupOnlyEl = document.getElementById('sidebar-schools-dup-only');
+
+        const allTagged = getAllTaggedActiveSchools();
+        const { dupInfoById } = analyzeDuplicates(allTagged);
+
+        const q = (searchEl ? searchEl.value : '').trim();
+        const normQ = normArabic(q);
+        const normQCode = cleanSchoolCode(q);
+        const selectedSector = sectorEl ? sectorEl.value.trim() : '';
+        const selectedStage = stageEl ? stageEl.value.trim() : '';
+        const dupOnly = Boolean(dupOnlyEl && dupOnlyEl.checked);
+
+        const filtered = allTagged.filter(s => {
+            if (selectedSector && s.sector !== selectedSector) return false;
+            if (selectedStage && String(s.list) !== selectedStage) return false;
+            if (dupOnly && !dupInfoById[getSchoolUniqueId(s)]) return false;
+            if (q) {
+                const matchName = normQ && (normArabic(s.name).includes(normQ) || normArabic(s.sector).includes(normQ));
+                const matchCode = normQCode && cleanSchoolCode(s.code).includes(normQCode);
+                if (!matchName && !matchCode) return false;
+            }
+            return true;
+        });
+
+        if (countBadge) countBadge.textContent = allTagged.length.toLocaleString('en-US');
+        if (footerSummary) {
+            footerSummary.textContent = `عرض ${filtered.length.toLocaleString('en-US')} من أصل ${allTagged.length.toLocaleString('en-US')} مدرسة`;
+        }
+
+        if (filtered.length === 0) {
+            listEl.innerHTML = `<div class="sidebar-empty">${
+                dupOnly ? '✅ لا توجد مدارس مكررة مطابقة للفلتر.' : 'لا توجد مدارس مطابقة للبحث.'
+            }</div>`;
+            return;
+        }
+
+        const htmlParts = new Array(filtered.length);
+        for (let i = 0; i < filtered.length; i++) {
+            const s = filtered[i];
+            const id = getSchoolUniqueId(s);
+            const dupReasons = dupInfoById[id] || [];
+            const stageShort = String(s.list) === '1' ? 'ابتدائية' : 'متوسطة/ثانوية';
+            const dupHtml = dupReasons.length > 0
+                ? `<div class="sidebar-dup-tag">⚠️ ${escapeHtml(dupReasons.join(' • '))}</div>`
+                : '';
+            const sourceTag = s._source === 'extra'
+                ? '<span class="badge-extra">مضافة</span>'
+                : '<span class="badge-base">أساسية</span>';
+
+            htmlParts[i] = `<div class="sidebar-school-item${dupReasons.length > 0 ? ' is-dup' : ''}">
+                <div class="sidebar-school-info">
+                    <div class="sidebar-school-top">
+                        <span class="sidebar-school-code">${escapeHtml(s.code)}</span>
+                        ${sourceTag}
+                        <span class="sidebar-school-sector">${escapeHtml(s.sector)}</span>
+                        <span class="sidebar-school-stage">${stageShort}</span>
+                    </div>
+                    <div class="sidebar-school-name">${escapeHtml(s.name)}</div>
+                    ${dupHtml}
+                </div>
+                <button type="button" class="btn-icon-delete" title="حذف المدرسة"
+                    data-action="delete-school"
+                    data-source="${s._source}"
+                    data-key="${escapeHtml(s._source === 'extra' ? s._fbKey : s.code)}"
+                    data-name="${escapeHtml(s.name)}"
+                    data-code="${escapeHtml(s.code)}"
+                    data-sector="${escapeHtml(s.sector)}"
+                    data-list="${escapeHtml(s.list)}">🗑️</button>
+            </div>`;
+        }
+        listEl.innerHTML = htmlParts.join('');
+    }
+
+    function renderAllViews() {
+        renderSchoolsList();
+        renderAllSchoolsSidebar();
+    }
+
     window.filterSchoolsManagerList = renderSchoolsList;
+    window.filterAllSchoolsSidebar = renderAllSchoolsSidebar;
     window._findExistingSchool = findExistingSchool;
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', () => {
             initFirebaseSync();
-            renderSchoolsList();
+            renderAllViews();
         });
     } else {
         initFirebaseSync();
-        renderSchoolsList();
+        renderAllViews();
     }
 })();
