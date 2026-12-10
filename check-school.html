@@ -577,6 +577,19 @@
             el.style.display = 'block';
         }
 
+        function normalizePhoneNumber(raw) {
+            let digits = toAsciiDigits(raw).replace(/\D/g, '');
+            if (digits.startsWith('00964')) {
+                digits = '0' + digits.slice(5);
+            } else if (digits.startsWith('964')) {
+                digits = '0' + digits.slice(3);
+            }
+            if (digits.startsWith('007')) {
+                digits = digits.slice(1);
+            }
+            return digits;
+        }
+
         async function submitSchoolAddRequest() {
             const nameEl = document.getElementById('req-school-name');
             const principalEl = document.getElementById('req-principal-name');
@@ -591,45 +604,85 @@
             const principalName = (principalEl?.value || '').trim().replace(/\s+/g, ' ');
             const schoolType = (typeEl?.value || '').trim();
             const sector = (sectorEl?.value || '').trim();
-            const rawPhone = toAsciiDigits(phoneEl?.value || '').replace(/[\s\-()]/g, '');
+            const normalizedPhone = normalizePhoneNumber(phoneEl?.value || '');
 
-            if (!schoolName || !principalName || !schoolType || !sector || !rawPhone) {
+            if (!schoolName || !principalName || !schoolType || !sector || !normalizedPhone) {
                 showRequestAlert('❌ يرجى ملء جميع الحقول المطلوبة (اسم المدرسة، اسم المدير، نوع المدرسة، القطاع، ورقم هاتف المدير).', 'error');
                 return;
             }
 
-            if (!/^\+?\d{10,15}$/.test(rawPhone)) {
-                showRequestAlert('❌ يرجى إدخال رقم هاتف صحيح (مثال: 07801234567).', 'error');
-                return;
-            }
-
-            // التأكد مرة أخرى من عدم وجود المدرسة مسبقاً في القاعدة
-            if (typeof window.ensureExtraSchoolsLoaded === 'function') {
-                await window.ensureExtraSchoolsLoaded();
-            }
-            const normTarget = normArabicText(schoolName).replace(/^(مدرسه|المدرسه)\s+/, '').trim();
-            const alreadyExists = getActiveSchools().find(s => {
-                if (!s) return false;
-                const sameSector = String(s.sector || '').trim() === sector;
-                const sNorm = normArabicText(s.name).replace(/^(مدرسه|المدرسه)\s+/, '').trim();
-                return sameSector && sNorm === normTarget;
-            });
-
-            if (alreadyExists) {
-                showRequestAlert(`⚠️ المدرسة «<b>${escapeHtml(alreadyExists.name)}</b>» موجودة مسبقاً في قطاع <b>${escapeHtml(alreadyExists.sector)}</b> ولا حاجة لإرسال طلب إضافة.`, 'error');
+            if (!/^0\d{9,10}$/.test(normalizedPhone)) {
+                showRequestAlert('❌ يرجى إدخال رقم هاتف عراقي صحيح مكوّن من 10 إلى 11 رقماً (مثال: 07801234567).', 'error');
                 return;
             }
 
             submitBtn.disabled = true;
-            submitBtn.textContent = '⏳ جاري إرسال المعلومات...';
+            submitBtn.textContent = '⏳ جاري التحقق من عدم التكرار...';
 
             try {
-                await db.ref('school_add_requests').push({
+                // 1. التأكد من عدم وجود المدرسة مسبقاً في قاعدة المدارس
+                if (typeof window.ensureExtraSchoolsLoaded === 'function') {
+                    await window.ensureExtraSchoolsLoaded();
+                }
+                const normTarget = normArabicText(schoolName).replace(/^(مدرسه|المدرسه)\s+/, '').trim();
+                const alreadyExists = getActiveSchools().find(s => {
+                    if (!s) return false;
+                    const sameSector = String(s.sector || '').trim() === sector;
+                    const sNorm = normArabicText(s.name).replace(/^(مدرسه|المدرسه)\s+/, '').trim();
+                    return sameSector && sNorm === normTarget;
+                });
+
+                if (alreadyExists) {
+                    showRequestAlert(`⚠️ المدرسة «<b>${escapeHtml(alreadyExists.name)}</b>» موجودة مسبقاً في قطاع <b>${escapeHtml(alreadyExists.sector)}</b> ولا حاجة لإرسال طلب إضافة.`, 'error');
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = '📨 إرسال المعلومات إلى الإدارة';
+                    return;
+                }
+
+                // 2. التحقق من عدم تكرار رقم الهاتف أو اسم المدرسة في الطلبات المرسلة سابقاً
+                const reqSnap = await db.ref('school_add_requests').once('value');
+                let dupPhoneReq = null;
+                let dupSchoolReq = null;
+
+                if (reqSnap && typeof reqSnap.forEach === 'function') {
+                    reqSnap.forEach(child => {
+                        const val = child.val();
+                        if (!val) return;
+                        const existingPhone = normalizePhoneNumber(val.principalPhone || val.normalizedPhone || child.key || '');
+                        if (existingPhone && existingPhone === normalizedPhone && !dupPhoneReq) {
+                            dupPhoneReq = val;
+                        }
+                        const existingSchoolNorm = normArabicText(val.schoolName || '').replace(/^(مدرسه|المدرسه)\s+/, '').trim();
+                        if (String(val.sector || '').trim() === sector && existingSchoolNorm && existingSchoolNorm === normTarget && !dupSchoolReq) {
+                            dupSchoolReq = val;
+                        }
+                    });
+                }
+
+                if (dupPhoneReq) {
+                    showRequestAlert(`⚠️ رقم الهاتف (<b>${escapeHtml(normalizedPhone)}</b>) مستخدم مسبقاً في طلب سابق لمدرسة «<b>${escapeHtml(dupPhoneReq.schoolName || '')}</b>». لا يمكن تكرار الإرسال بنفس رقم الهاتف.`, 'error');
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = '📨 إرسال المعلومات إلى الإدارة';
+                    return;
+                }
+
+                if (dupSchoolReq) {
+                    showRequestAlert(`⚠️ تم إرسال طلب لمدرسة «<b>${escapeHtml(dupSchoolReq.schoolName || schoolName)}</b>» في قطاع <b>${escapeHtml(sector)}</b> مسبقاً. لا حاجة لتكرار الإرسال.`, 'error');
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = '📨 إرسال المعلومات إلى الإدارة';
+                    return;
+                }
+
+                submitBtn.textContent = '⏳ جاري إرسال المعلومات...';
+
+                // حفظ الطلب بمفتاح رقم الهاتف الموحّد لضمان عدم التكرار نهائياً
+                await db.ref('school_add_requests/' + normalizedPhone).set({
                     schoolName: schoolName,
                     principalName: principalName,
                     schoolType: schoolType,
                     sector: sector,
-                    principalPhone: rawPhone,
+                    principalPhone: normalizedPhone,
+                    normalizedPhone: normalizedPhone,
                     status: 'pending',
                     submittedAt: new Date().toISOString()
                 });
