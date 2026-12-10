@@ -800,6 +800,372 @@
         listEl.innerHTML = htmlParts.join('');
     }
 
+    const VALID_SECTORS = [
+        'السماوة', 'الخضر', 'الرميثة', 'الوركاء', 'السوير',
+        'الكرامة', 'الهلال', 'المجد', 'النجمي', 'السلمان'
+    ];
+    let _pendingExcelAnalysis = null;
+    let _pendingExcelFileName = '';
+
+    function resolveSectorName(raw) {
+        const cleaned = normArabic(raw);
+        if (!cleaned) return '';
+        for (let i = 0; i < VALID_SECTORS.length; i++) {
+            const s = VALID_SECTORS[i];
+            if (normArabic(s) === cleaned) return s;
+        }
+        return '';
+    }
+
+    function resolveStageList(raw, codeFallback, defaultList) {
+        const str = toAsciiDigits(String(raw || '')).trim();
+        const norm = normArabic(str);
+        if (str === '1' || norm.includes('ابتدائ') || norm.includes('روض') || norm.includes('اطفال') || norm.includes('قائمه 1')) {
+            return '1';
+        }
+        if (str === '2' || norm.includes('متوسط') || norm.includes('ثانوي') || norm.includes('اعداد') || norm.includes('معهد') || norm.includes('مهن') || norm.includes('قائمه 2')) {
+            return '2';
+        }
+        const cc = cleanSchoolCode(codeFallback);
+        if (cc.startsWith('B')) return '2';
+        if (cc.startsWith('A')) return '1';
+        return defaultList === '2' ? '2' : '1';
+    }
+
+    function isLikelyHeaderRow(row) {
+        const joined = row.map(c => normArabic(c)).join(' ');
+        const hasCodeWord = /(كود|رمز|code|الرمز|الكود)/.test(joined);
+        const hasNameWord = /(اسم|مدرسه|المدرسه|name|school)/.test(joined);
+        const hasSectorWord = /(قطاع|منطقه|القطاع|المنطقه|sector)/.test(joined);
+        return (hasCodeWord && hasNameWord) || (hasNameWord && hasSectorWord);
+    }
+
+    function detectHeaderColumns(headerRow) {
+        const map = { code: -1, name: -1, sector: -1, list: -1 };
+        headerRow.forEach((cell, idx) => {
+            const h = normArabic(cell).toLowerCase();
+            if (!h) return;
+            if (map.code === -1 && /(كود|رمز|code)/.test(h)) map.code = idx;
+            else if (map.sector === -1 && /(قطاع|منطقه|sector)/.test(h)) map.sector = idx;
+            else if (map.list === -1 && /(مرحله|نوع|قائمه|stage|list|type)/.test(h)) map.list = idx;
+            else if (map.name === -1 && /(اسم|مدرسه|school|name)/.test(h)) map.name = idx;
+        });
+        return map;
+    }
+
+    function parseSchoolsExcelSheets(workbook) {
+        const defaultSector = resolveSectorName(document.getElementById('schools-mgr-sector')?.value || '');
+        const defaultList = (document.getElementById('schools-mgr-list')?.value || '1').trim();
+        const parsed = [];
+
+        workbook.SheetNames.forEach(sheetName => {
+            const ws = workbook.Sheets[sheetName];
+            if (!ws) return;
+            const sheetRows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+            const sheetSectorFallback = resolveSectorName(sheetName) || defaultSector;
+
+            let colMap = null;
+            let startIdx = 0;
+
+            for (let i = 0; i < Math.min(sheetRows.length, 5); i++) {
+                const row = Array.isArray(sheetRows[i]) ? sheetRows[i] : [];
+                if (row.every(c => String(c || '').trim() === '')) continue;
+                if (isLikelyHeaderRow(row)) {
+                    colMap = detectHeaderColumns(row);
+                    startIdx = i + 1;
+                }
+                break;
+            }
+
+            for (let r = startIdx; r < sheetRows.length; r++) {
+                const row = Array.isArray(sheetRows[r]) ? sheetRows[r] : [];
+                if (row.every(c => String(c || '').trim() === '')) continue;
+
+                let rawCode = '';
+                let rawName = '';
+                let rawSector = '';
+                let rawList = '';
+
+                if (colMap && (colMap.code !== -1 || colMap.name !== -1)) {
+                    rawCode = colMap.code !== -1 ? row[colMap.code] : '';
+                    rawName = colMap.name !== -1 ? row[colMap.name] : '';
+                    rawSector = colMap.sector !== -1 ? row[colMap.sector] : '';
+                    rawList = colMap.list !== -1 ? row[colMap.list] : '';
+                } else {
+                    // استنتاج الأعمدة تلقائياً بدون صف عناوين
+                    const nonEmpty = row.map(c => String(c || '').trim()).filter(Boolean);
+                    for (let j = 0; j < nonEmpty.length; j++) {
+                        const val = nonEmpty[j];
+                        const codeCandidate = cleanSchoolCode(val);
+                        const secCandidate = resolveSectorName(val);
+                        if (!rawCode && /^[A-Z0-9-]{2,12}$/.test(codeCandidate) && /\d/.test(codeCandidate) && !/^\d{1,2}$/.test(codeCandidate)) {
+                            rawCode = val;
+                        } else if (!rawSector && secCandidate) {
+                            rawSector = secCandidate;
+                        } else if (!rawList && (/^[12١٢]$/.test(val) || /(ابتدائ|متوسط|ثانوي|اعداد)/.test(normArabic(val)))) {
+                            rawList = val;
+                        } else if (!rawName && !/^\d+$/.test(toAsciiDigits(val))) {
+                            rawName = val;
+                        }
+                    }
+                }
+
+                const code = cleanSchoolCode(rawCode);
+                const name = cleanSchoolName(rawName);
+                const sector = resolveSectorName(rawSector) || sheetSectorFallback;
+                const list = resolveStageList(rawList, code, defaultList);
+
+                parsed.push({
+                    rowNum: r + 1,
+                    sheetName,
+                    code,
+                    name,
+                    sector,
+                    rawSector: String(rawSector || '').trim(),
+                    list
+                });
+            }
+        });
+
+        return parsed;
+    }
+
+    function analyzeSchoolsExcelItems(parsed) {
+        const toAdd = [];
+        const skippedDup = [];
+        const invalidRows = [];
+        const seenCodes = new Set();
+        const seenNameSector = new Set();
+
+        parsed.forEach(item => {
+            const rowLabel = `صف ${item.rowNum}`;
+            if (!item.name || !item.code) {
+                invalidRows.push(`${rowLabel}: نقص في الكود أو اسم المدرسة (${escapeHtml(item.code || 'بدون كود')} / ${escapeHtml(item.name || 'بدون اسم')})`);
+                return;
+            }
+            if (!/^[A-Z0-9-]{2,12}$/.test(item.code)) {
+                invalidRows.push(`${rowLabel}: صيغة الكود غير صالحة (${escapeHtml(item.code)})`);
+                return;
+            }
+            if (!item.sector) {
+                invalidRows.push(`${rowLabel}: القطاع غير محدد أو غير معروف (${escapeHtml(item.rawSector || 'فارغ')}) — اختر القطاع من الأعلى أو أضفه في الملف`);
+                return;
+            }
+
+            const existingDup = findExistingSchool(item.code, item.name, item.sector);
+            if (existingDup) {
+                if (existingDup.type === 'code_exists') {
+                    skippedDup.push(`${rowLabel}: الكود ${escapeHtml(item.code)} موجود مسبقاً (${escapeHtml(existingDup.existing.name)})`);
+                } else {
+                    skippedDup.push(`${rowLabel}: المدرسة «${escapeHtml(item.name)}» موجودة مسبقاً في قطاع ${escapeHtml(item.sector)} (${escapeHtml(existingDup.existing.code)})`);
+                }
+                return;
+            }
+
+            const nameSectorKey = item.sector + '|' + normLooseName(item.name);
+            if (seenCodes.has(item.code)) {
+                skippedDup.push(`${rowLabel}: الكود ${escapeHtml(item.code)} مكرر داخل نفس الملف`);
+                return;
+            }
+            if (seenNameSector.has(nameSectorKey)) {
+                skippedDup.push(`${rowLabel}: المدرسة «${escapeHtml(item.name)}» مكررة داخل نفس الملف في قطاع ${escapeHtml(item.sector)}`);
+                return;
+            }
+
+            seenCodes.add(item.code);
+            seenNameSector.add(nameSectorKey);
+            toAdd.push(item);
+        });
+
+        return { parsed, toAdd, skippedDup, invalidRows };
+    }
+
+    function updateSchoolsExcelUiState(fileName, analysis) {
+        const infoEl = document.getElementById('schools-excel-file-info');
+        const saveBtn = document.getElementById('schools-excel-save-btn');
+        if (infoEl) {
+            if (!fileName || !analysis) {
+                infoEl.innerHTML = 'لم يتم اختيار ملف بعد.';
+                infoEl.style.color = '#666';
+            } else {
+                infoEl.innerHTML = `📄 الملف: <b>${escapeHtml(fileName)}</b> — جاهز للإضافة: <b style="color:#1e7e34;">${analysis.toAdd.length}</b> | مكرر: <b style="color:#8d6e00;">${analysis.skippedDup.length}</b> | أخطاء: <b style="color:#c62828;">${analysis.invalidRows.length}</b>`;
+                infoEl.style.color = '#1e293b';
+            }
+        }
+        if (saveBtn) {
+            if (analysis && analysis.toAdd.length > 0) {
+                saveBtn.disabled = false;
+                saveBtn.textContent = `📥 اعتماد وإضافة (${analysis.toAdd.length}) مدرسة من Excel`;
+            } else {
+                saveBtn.disabled = true;
+                saveBtn.textContent = '📥 اعتماد وإضافة الجاهز من Excel';
+            }
+        }
+    }
+
+    window.triggerSchoolsExcelUpload = function () {
+        const input = document.getElementById('schools-excel-file');
+        if (input) {
+            input.value = '';
+            input.click();
+        }
+    };
+
+    window.handleSchoolsExcelFile = async function (event) {
+        const file = event && event.target && event.target.files ? event.target.files[0] : null;
+        if (!file) return;
+
+        if (typeof XLSX === 'undefined') {
+            showSchoolsAlert('❌ مكتبة قراءة ملفات Excel (XLSX) غير محمّلة.', 'error');
+            return;
+        }
+
+        try {
+            const buffer = await file.arrayBuffer();
+            const workbook = XLSX.read(new Uint8Array(buffer), { type: 'array' });
+            await window.ensureExtraSchoolsLoaded();
+
+            const parsed = parseSchoolsExcelSheets(workbook);
+            const analysis = analyzeSchoolsExcelItems(parsed);
+
+            _pendingExcelAnalysis = analysis;
+            _pendingExcelFileName = file.name;
+            updateSchoolsExcelUiState(file.name, analysis);
+
+            if (parsed.length === 0) {
+                showSchoolsAlert('⚠️ الملف فارغ أو لا يحتوي على صفوف بيانات صالحة.', 'warn');
+                return;
+            }
+
+            let msg = `🔍 نتيجة فحص الملف <b>${escapeHtml(file.name)}</b>: جاهز للإضافة <b>${analysis.toAdd.length}</b> | مكرر <b>${analysis.skippedDup.length}</b> | أخطاء <b>${analysis.invalidRows.length}</b>`;
+            if (analysis.skippedDup.length) {
+                msg += `<br><br>⚠️ <b>المكررات التي سيتم تجاهلها (${analysis.skippedDup.length}):</b><br>• ${analysis.skippedDup.slice(0, 10).join('<br>• ')}${analysis.skippedDup.length > 10 ? `<br>... و ${analysis.skippedDup.length - 10} أخرى` : ''}`;
+            }
+            if (analysis.invalidRows.length) {
+                msg += `<br><br>❌ <b>صفوف بها أخطاء (${analysis.invalidRows.length}):</b><br>• ${analysis.invalidRows.slice(0, 10).join('<br>• ')}${analysis.invalidRows.length > 10 ? `<br>... و ${analysis.invalidRows.length - 10} أخرى` : ''}`;
+            }
+            if (analysis.toAdd.length > 0) {
+                msg += `<br><br>اضغط زر <b>«اعتماد وإضافة (${analysis.toAdd.length}) مدرسة من Excel»</b> لحفظها وتفعيلها فوراً.`;
+            }
+            showSchoolsAlert(msg, analysis.invalidRows.length ? 'error' : (analysis.skippedDup.length ? 'warn' : 'success'));
+        } catch (err) {
+            console.error('handleSchoolsExcelFile error:', err);
+            _pendingExcelAnalysis = null;
+            _pendingExcelFileName = '';
+            updateSchoolsExcelUiState('', null);
+            showSchoolsAlert('❌ تعذر قراءة ملف Excel: ' + escapeHtml(err && err.message ? err.message : err), 'error');
+        }
+    };
+
+    window.saveSchoolsExcelBatch = async function () {
+        if (!_pendingExcelAnalysis || !_pendingExcelAnalysis.toAdd.length) {
+            showSchoolsAlert('يرجى اختيار ملف Excel يحتوي على مدارس جديدة أولاً.', 'warn');
+            return;
+        }
+
+        await window.ensureExtraSchoolsLoaded();
+        const freshAnalysis = analyzeSchoolsExcelItems(_pendingExcelAnalysis.parsed);
+        const { toAdd, skippedDup, invalidRows } = freshAnalysis;
+
+        if (toAdd.length === 0) {
+            _pendingExcelAnalysis = null;
+            _pendingExcelFileName = '';
+            updateSchoolsExcelUiState('', null);
+            showSchoolsAlert('⚠️ جميع المدارس في الملف أصبحت موجودة مسبقاً ولم يُضف أي سجل جديد.', 'warn');
+            return;
+        }
+
+        const fbDb = getFirebaseDb();
+        if (!fbDb) {
+            showSchoolsAlert('تعذر الاتصال بقاعدة البيانات Firebase.', 'error');
+            return;
+        }
+
+        const saveBtn = document.getElementById('schools-excel-save-btn');
+        if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = '⏳ جاري الحفظ في قاعدة البيانات...'; }
+
+        try {
+            const updates = {};
+            const now = new Date().toISOString();
+            toAdd.forEach(item => {
+                const newKey = fbDb.ref(FB_NODE).push().key;
+                updates[`${FB_NODE}/${newKey}`] = {
+                    code: item.code,
+                    name: item.name,
+                    sector: item.sector,
+                    list: item.list,
+                    addedAt: now
+                };
+            });
+            await fbDb.ref().update(updates);
+
+            const savedFileName = _pendingExcelFileName;
+            _pendingExcelAnalysis = null;
+            _pendingExcelFileName = '';
+            updateSchoolsExcelUiState('', null);
+
+            let msg = `✅ تمت إضافة <b>${toAdd.length}</b> مدرسة جديدة من الملف <b>${escapeHtml(savedFileName)}</b> وتفعيلها فوراً في التطبيق.`;
+            if (skippedDup.length) {
+                msg += `<br>⚠️ تم تجاهل <b>${skippedDup.length}</b> سجل مكرر.`;
+            }
+            if (invalidRows.length) {
+                msg += `<br>❌ تم تخطي <b>${invalidRows.length}</b> صف لوجود خطأ في البيانات.`;
+            }
+            showSchoolsAlert(msg, invalidRows.length ? 'warn' : 'success');
+        } catch (err) {
+            console.error('saveSchoolsExcelBatch error:', err);
+            showSchoolsAlert('❌ تعذر حفظ الدفعة في Firebase: ' + escapeHtml(err && err.message ? err.message : err), 'error');
+            updateSchoolsExcelUiState(_pendingExcelFileName, _pendingExcelAnalysis);
+        }
+    };
+
+    window.clearSchoolsExcelSelection = function () {
+        _pendingExcelAnalysis = null;
+        _pendingExcelFileName = '';
+        const input = document.getElementById('schools-excel-file');
+        if (input) input.value = '';
+        updateSchoolsExcelUiState('', null);
+        const alertEl = document.getElementById('schools-mgr-alert');
+        if (alertEl) alertEl.style.display = 'none';
+    };
+
+    window.downloadSchoolsExcelTemplate = function () {
+        if (typeof XLSX === 'undefined') {
+            showSchoolsAlert('❌ مكتبة Excel غير محمّلة.', 'error');
+            return;
+        }
+        const ws = XLSX.utils.aoa_to_sheet([
+            ['الكود', 'اسم المدرسة', 'القطاع', 'المرحلة'],
+            ['A901', 'مدرسة النور الابتدائية المختلطة', 'السماوة', 'ابتدائية'],
+            ['B901', 'متوسطة الأمل للبنين', 'الخضر', 'متوسطة / ثانوية']
+        ]);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'المدارس');
+        XLSX.writeFile(wb, 'نموذج_رفع_المدارس_والاكواد.xlsx');
+    };
+
+    window.exportAllSchoolsToExcel = function () {
+        if (typeof XLSX === 'undefined') {
+            showSchoolsAlert('❌ مكتبة Excel غير محمّلة.', 'error');
+            return;
+        }
+        const allTagged = getAllTaggedActiveSchools();
+        const rows = [['الكود', 'اسم المدرسة', 'القطاع', 'المرحلة', 'المصدر']];
+        allTagged.forEach(s => {
+            rows.push([
+                s.code,
+                s.name,
+                s.sector,
+                String(s.list) === '1' ? 'ابتدائية' : 'متوسطة / ثانوية / إعدادية',
+                s._source === 'extra' ? 'مضافة من الإدارة' : 'القائمة الأساسية'
+            ]);
+        });
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'جميع المدارس');
+        XLSX.writeFile(wb, 'جميع_المدارس_والاكواد.xlsx');
+    };
+
     function renderAllViews() {
         renderSchoolsList();
         renderAllSchoolsSidebar();

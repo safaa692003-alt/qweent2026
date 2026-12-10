@@ -635,6 +635,26 @@
                         </div>
                     </div>
 
+                    <!-- رفع المدارس والأكواد من ملف Excel -->
+                    <div style="background:#f8f9fa; padding:1.05rem; border-radius:8px; border:1px solid #e0e6ed; margin-bottom:1.2rem;">
+                        <h3 style="color:var(--nav-blue); font-size:1rem; margin:0 0 0.45rem 0;">📊 رفع مجموعة مدارس وأكواد من ملف Excel</h3>
+                        <p style="font-size:0.86rem; color:#555; margin:0 0 0.7rem 0; line-height:1.55;">
+                            اختر ملف Excel (<code>.xlsx</code> أو <code>.xls</code> أو <code>.csv</code>) يحتوي على أعمدة: <b>الكود</b>، <b>اسم المدرسة</b>، <b>القطاع</b>، و<b>المرحلة</b> (بأي ترتيب). يتم فحص الملف تلقائياً للتحقق من عدم التكرار قبل الحفظ.
+                            <span style="color:#64748b;">(إذا لم يحتوي الملف على عمود القطاع، سيُستخدم القطاع المختار أعلاه أو اسم ورقة العمل.)</span>
+                        </p>
+                        <input type="file" id="schools-excel-file" accept=".xlsx,.xls,.csv" style="display:none;" onchange="window.handleSchoolsExcelFile(event)">
+                        <div id="schools-excel-file-info" style="background:#fff; border:1px dashed #b0bec5; border-radius:6px; padding:0.65rem 0.9rem; margin-bottom:0.75rem; font-size:0.9rem; color:#666;">
+                            لم يتم اختيار ملف بعد.
+                        </div>
+                        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                            <button type="button" class="btn btn-blue" onclick="window.triggerSchoolsExcelUpload()">📂 اختيار وفحص ملف Excel</button>
+                            <button type="button" class="btn btn-green" id="schools-excel-save-btn" onclick="window.saveSchoolsExcelBatch()" disabled>📥 اعتماد وإضافة الجاهز من Excel</button>
+                            <button type="button" class="btn btn-gold" onclick="window.downloadSchoolsExcelTemplate()">📄 تحميل نموذج Excel</button>
+                            <button type="button" class="btn btn-blue" style="background:#0f766e;" onclick="window.exportAllSchoolsToExcel()">📤 تصدير جميع المدارس</button>
+                            <button type="button" class="btn btn-gold" style="background:#eceff1; color:#333;" onclick="window.clearSchoolsExcelSelection()">مسح</button>
+                        </div>
+                    </div>
+
                     <!-- تبويبات العرض وحذف المدارس المكررة -->
                     <div class="mgr-tabs">
                         <button type="button" class="mgr-tab-btn active" data-schools-tab="extra" onclick="window.setSchoolsManagerView('extra')">
@@ -730,6 +750,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="xlsx.full.min.js"></script>
     <script src="schools_db.js"></script>
     <script>
         const ADMIN_CREDENTIALS = {
