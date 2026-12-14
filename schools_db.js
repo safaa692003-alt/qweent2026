@@ -546,9 +546,16 @@ if (typeof window.getMaxCapacityPerSchool === "undefined") {
 if (typeof window.checkSchoolAvailability === "undefined") {
     window.checkSchoolAvailability = function(schoolCode, student, students) {
         var currentDept = window.getNormalizedDepartment(student ? student.department : '');
+        var targetCode = String(schoolCode || '').trim().toUpperCase();
+        var schoolsList = Array.isArray(window.SCHOOLS_DB) ? window.SCHOOLS_DB : [];
+        var targetSchool = schoolsList.find(function(s) { return String(s.code || '').trim().toUpperCase() === targetCode; });
+        var targetName = targetSchool ? String(targetSchool.name || '').trim() : '';
         var matchedStudents = (students || []).filter(function(st) {
+            if (!st) return false;
             if (window.getNormalizedDepartment(st.department) !== currentDept) return false;
-            return st.school1Code === schoolCode;
+            var stCode = String(st.school1Code || '').trim().toUpperCase();
+            if (stCode) return stCode === targetCode;
+            return targetName && String(st.school1Name || '').trim() === targetName;
         });
         var maxCapacity = window.getMaxCapacityPerSchool(student);
         if (matchedStudents.length >= maxCapacity) {

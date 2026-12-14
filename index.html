@@ -2447,11 +2447,17 @@
 
         function checkSchoolAvailability(schoolCode, currentStudent, students) {
             const currentDept = getNormalizedDepartment(currentStudent.department);
+            const targetCode = String(schoolCode || '').trim().toUpperCase();
+            const targetSchool = SCHOOLS_DB.find(s => String(s.code || '').trim().toUpperCase() === targetCode);
+            const targetName = targetSchool ? String(targetSchool.name || '').trim() : '';
 
             // حساب عدد الطلاب الذين اختاروا هذه المدرسة كخيار أول ولهم نفس القسم
-            const matchedStudents = students.filter(st => {
+            const matchedStudents = (students || []).filter(st => {
+                if (!st) return false;
                 if (getNormalizedDepartment(st.department) !== currentDept) return false;
-                return st.school1Code === schoolCode;
+                const stCode = String(st.school1Code || '').trim().toUpperCase();
+                if (stCode) return stCode === targetCode;
+                return targetName && String(st.school1Name || '').trim() === targetName;
             });
 
             const maxCapacity = getMaxCapacityPerSchool(currentStudent);
@@ -2463,12 +2469,18 @@
             return { available: true, count: matchedStudents.length, maxCapacity: maxCapacity };
         }
 
-        function populateSchoolSelects() {
+        async function populateSchoolSelects() {
             const sector = currentStudent.sector;
             const college = currentStudent.college;
             const department = currentStudent.department;
             if (!sector || !college || !department) { showAlert('school-alert', 'يرجى العودة واختيار القطاع والكلية والقسم أولاً'); return; }
-            const students = JSON.parse(localStorage.getItem('students')) || [];
+            let students = JSON.parse(localStorage.getItem('students')) || [];
+            if (typeof syncData === 'function') {
+                try {
+                    const fresh = await syncData();
+                    if (Array.isArray(fresh)) students = fresh;
+                } catch (_) {}
+            }
             const normalizedDept = getNormalizedDepartment(department);
             let schoolsInSector;
 
@@ -2524,21 +2536,28 @@
 
         function validateAndGoToSchools() { saveStudentInfo(); }
 
-        function validateAndProceed() {
+        async function validateAndProceed() {
             const s1 = document.getElementById('school-1').value;
             const s2 = document.getElementById('school-2').value;
             const s3 = document.getElementById('school-3').value;
             if (!s1 || !s2 || !s3) { showAlert('school-alert', 'يرجى اختيار المدارس الثلاث قبل الانتقال للمراجعة'); return; }
             if (s1 === s2 || s1 === s3 || s2 === s3) { showAlert('school-alert', 'يجب أن تكون المدارس الثلاث مختلفة'); return; }
 
-            // تحقق نهائي: رفض المدارس المكتملة
-            const students = JSON.parse(localStorage.getItem('students')) || [];
+            // تحقق نهائي مقابل أحدث بيانات Firebase: رفض المدارس المكتملة
+            let students = JSON.parse(localStorage.getItem('students')) || [];
+            if (typeof syncData === 'function') {
+                try {
+                    const fresh = await syncData();
+                    if (Array.isArray(fresh)) students = fresh;
+                } catch (_) {}
+            }
             const selectedCodes = [s1, s2, s3];
             for (const code of selectedCodes) {
                 const school = SCHOOLS_DB.find(s => s.code === code);
                 const availability = checkSchoolAvailability(code, currentStudent, students);
                 if (!availability.available) {
-                    showAlert('school-alert', `عذراً، المدرسة "${school.name}" مكتملة (${availability.count}/${availability.maxCapacity}) ولا يمكن الاختيار منها.`);
+                    await populateSchoolSelects();
+                    showAlert('school-alert', `عذراً، المدرسة "${school ? school.name : code}" مكتملة (${availability.count}/${availability.maxCapacity}) ولا يمكن الاختيار منها. يرجى اختيار مدرسة أخرى.`);
                     return;
                 }
             }
@@ -3660,6 +3679,8 @@
             const sentName = currentStudent.name || '';
             const sentCode = currentStudent.code || '';
 
+            let latestStudents = await syncData();
+
             // تحقق نهائي قبل الإرسال من تطابق الاسم والكود ومنع التكرار
             if (typeof window.ensureAllowedStudentsLoaded === 'function') {
                 await window.ensureAllowedStudentsLoaded();
@@ -3678,7 +3699,6 @@
                     return;
                 }
 
-                const latestStudents = await syncData();
                 if (window.checkDuplicateStudentSubmission(sentCode, sentName, latestStudents, validation.isSharedCode)) {
                     btn.innerHTML = originalText;
                     btn.disabled = false;
@@ -3688,14 +3708,50 @@
                 }
             }
 
-            const students = JSON.parse(localStorage.getItem('students')) || [];
-            students.push(currentStudent);
-            localStorage.setItem('students', JSON.stringify(students));
+            // تحقق نهائي من الطاقة الاستيعابية للمدارس المختارة مقابل أحدث بيانات Firebase
+            const chosenCodes = [currentStudent.school1Code, currentStudent.school2Code, currentStudent.school3Code].filter(Boolean);
+            for (const code of chosenCodes) {
+                const availability = checkSchoolAvailability(code, currentStudent, latestStudents);
+                if (!availability.available) {
+                    const schoolObj = SCHOOLS_DB.find(s => s.code === code);
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                    alert(`عذراً، المدرسة "${schoolObj ? schoolObj.name : code}" اكتملت الآن (${availability.count}/${availability.maxCapacity}) لقسمك. يرجى اختيار مدرسة أخرى.`);
+                    showPage('school-selection');
+                    return;
+                }
+            }
 
+            // الحفظ في Firebase مع التحقق الفوري لمنع التجاوز عند الإرسال المتزامن في نفس اللحظة
+            let pushedRef = null;
             try {
-                await db.ref('students').push(currentStudent);
+                pushedRef = await db.ref('students').push(currentStudent);
+
+                // فحص ما بعد الحفظ: التأكد من ترتيب الحجز حسب مفتاح Firebase الزمني
+                const verifyStudents = await syncData();
+                const currentDept = getNormalizedDepartment(currentStudent.department);
+                const s1Target = String(currentStudent.school1Code || '').trim().toUpperCase();
+                const maxCapacity = getMaxCapacityPerSchool(currentStudent);
+                const sameSchoolAndDept = verifyStudents
+                    .filter(st => st && getNormalizedDepartment(st.department) === currentDept && String(st.school1Code || '').trim().toUpperCase() === s1Target)
+                    .sort((a, b) => String(a._fbKey || '').localeCompare(String(b._fbKey || '')));
+
+                const myPos = sameSchoolAndDept.findIndex(st => st._fbKey === pushedRef.key);
+                if (myPos >= maxCapacity) {
+                    await pushedRef.remove();
+                    await syncData();
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                    alert(`عذراً، المدرسة "${currentStudent.school1Name || s1Target}" اكتملت في نفس اللحظة (${maxCapacity}/${maxCapacity}) لقسمك. يرجى اختيار مدرسة أخرى.`);
+                    showPage('school-selection');
+                    return;
+                }
             } catch (e) {
                 console.error("Firebase write error", e);
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                alert('تعذر الاتصال بقاعدة البيانات لإتمام التقديم. يرجى المحاولة مرة أخرى.');
+                return;
             }
 
             btn.innerHTML = originalText;
