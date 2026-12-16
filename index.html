@@ -1704,6 +1704,7 @@
                     <h2 class="print-title">📋 جدول المطبقين حسب الخيارات</h2>
                     <div class="print-btn-wrapper no-print" style="margin-bottom: 1rem; text-align: center;">
                         <button class="btn btn-purple" onclick="printTable1()">🖨️ حفظ وطباعة جدول الخيارات</button>
+                        <button class="btn btn-green" onclick="exportPrincipalTable1ToExcel()">📊 حفظ كملف Excel</button>
                     </div>
                     <div class="table-container">
                         <table id="principal-table">
@@ -1730,6 +1731,7 @@
                         <button class="btn btn-green" onclick="saveDatesCumulative()">💾 حفظ تراكمي</button>
                         <button class="btn btn-orange" onclick="printTable2()">🖨️ حفظ وطباعة جدول المباشرة</button>
                         <button class="btn btn-blue" onclick="sendDatesToAdmin()">📤 إرسال للإدارة</button>
+                        <button class="btn btn-green" style="background-color:#1e7e34;" onclick="exportPrincipalTable2ToExcel()">📊 حفظ كملف Excel</button>
                     </div>
                     <div class="table-container">
                         <table id="principal-dates-table">
@@ -4791,6 +4793,7 @@
     </script>
     <script src="allowed_students_manager.js"></script>
     <script src="schools_manager.js"></script>
+    <script src="principal_excel_export.js"></script>
 </body>
 
 </html>
