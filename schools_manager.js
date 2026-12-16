@@ -1415,6 +1415,113 @@
         XLSX.writeFile(wb, 'جميع_المدارس_والاكواد.xlsx');
     };
 
+    function classifySchoolType(schoolName, schoolList) {
+        const n = String(schoolName || '').trim();
+        if (/روض[ةه]|رياض\s*[أإا]طفال/.test(n)) return 'رياض اطفال';
+        if (/معهد/.test(n)) return 'معهد فنون';
+        if (/[أإا]عدادي/.test(n)) return 'اعدادي';
+        if (/ثانوي|ثاوي[ةه]/.test(n)) return 'ثانوي';
+        if (/متوسط/.test(n)) return 'متوسطة';
+        if (String(schoolList) === '1' || /[أإا]بتدائي/.test(n)) return 'ابتدائي';
+        return 'ثانوي';
+    }
+
+    // تصدير المدارس التي تم اختيارها كخيار أول فقط إلى ملف Excel
+    window.exportSelectedFirstChoiceSchoolsToExcel = async function () {
+        if (typeof XLSX === 'undefined') {
+            showSchoolsAlert('❌ مكتبة تصدير Excel (XLSX) غير محمّلة.', 'error');
+            return;
+        }
+        const fbDb = getFirebaseDb();
+        if (!fbDb) {
+            showSchoolsAlert('❌ تعذر الاتصال بقاعدة البيانات Firebase.', 'error');
+            return;
+        }
+
+        const btn = document.getElementById('schools-export-selected-btn');
+        const originalText = btn ? btn.textContent : '';
+        if (btn) { btn.disabled = true; btn.textContent = '⏳ جاري تجهيز ملف Excel...'; }
+
+        try {
+            await window.ensureExtraSchoolsLoaded();
+            const allSchools = getAllSchools();
+            const schoolByCode = new Map();
+            const schoolByName = new Map();
+            allSchools.forEach(s => {
+                if (!s) return;
+                if (s.code) schoolByCode.set(cleanSchoolCode(s.code), s);
+                if (s.name) schoolByName.set(normArabic(s.name), s);
+            });
+
+            const snapshot = await fbDb.ref('students').once('value');
+            const statsMap = new Map();
+
+            snapshot.forEach(child => {
+                const st = child.val();
+                if (!st || typeof st !== 'object') return;
+                const rawCode = cleanSchoolCode(st.school1Code || '');
+                const rawName = cleanSchoolName(st.school1Name || '');
+                if (!rawCode && !rawName) return;
+
+                let matched = rawCode ? schoolByCode.get(rawCode) : null;
+                if (!matched && rawName) matched = schoolByName.get(normArabic(rawName));
+
+                const finalCode = matched ? cleanSchoolCode(matched.code) : rawCode;
+                const finalName = matched ? cleanSchoolName(matched.name) : rawName;
+                const finalList = matched ? matched.list : '';
+                const key = finalCode || normArabic(finalName);
+
+                if (!statsMap.has(key)) {
+                    statsMap.set(key, {
+                        code: finalCode || '-',
+                        name: finalName || '-',
+                        type: classifySchoolType(finalName, finalList),
+                        count: 0
+                    });
+                }
+                statsMap.get(key).count += 1;
+            });
+
+            const rows = Array.from(statsMap.values())
+                .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'ar'));
+
+            if (rows.length === 0) {
+                showSchoolsAlert('⚠️ لا توجد مدارس مختارة كخيار أول في قاعدة البيانات حالياً.', 'warn');
+                return;
+            }
+
+            const headers = ['ت', 'اسم المدرسة', 'كود المدرسة', 'نوع المدرسة', 'عدد الطلبة المطبقين'];
+            const aoa = [headers];
+            let totalStudents = 0;
+            rows.forEach((r, idx) => {
+                totalStudents += r.count;
+                aoa.push([idx + 1, r.name, r.code, r.type, r.count]);
+            });
+
+            const ws = XLSX.utils.aoa_to_sheet(aoa);
+            ws['!cols'] = [
+                { wch: 6 },
+                { wch: 36 },
+                { wch: 14 },
+                { wch: 16 },
+                { wch: 20 }
+            ];
+
+            const wb = XLSX.utils.book_new();
+            wb.Workbook = wb.Workbook || {};
+            wb.Workbook.Views = [{ RTL: true }];
+            XLSX.utils.book_append_sheet(wb, ws, 'المدارس المختارة');
+            XLSX.writeFile(wb, 'المدارس_المختارة_خيار_اول.xlsx');
+
+            showSchoolsAlert(`✅ تم تصدير <b>${rows.length}</b> مدرسة مختارة كخيار أول (بإجمالي <b>${totalStudents}</b> طالب مطبق) إلى ملف Excel بنجاح.`, 'success');
+        } catch (err) {
+            console.error('exportSelectedFirstChoiceSchoolsToExcel error:', err);
+            showSchoolsAlert('❌ تعذر تصدير الملف: ' + escapeHtml(err && err.message ? err.message : err), 'error');
+        } finally {
+            if (btn) { btn.disabled = false; btn.textContent = originalText; }
+        }
+    };
+
     function renderAllViews() {
         renderSchoolsList();
         renderSchoolRequestsSection();
