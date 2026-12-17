@@ -1181,6 +1181,28 @@
         </section>
 
         <section id="admin-dashboard" class="page-section">
+            <!-- التحكم بفتح/إيقاف استلام استمارات الطلبة -->
+            <div class="card" id="admin-registration-lock-card" style="max-width:1100px; margin-left:auto; margin-right:auto; border-top:4px solid #c62828;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.8rem; margin-bottom:0.8rem;">
+                    <div>
+                        <h2 style="color:var(--primary-blue); margin:0; font-size:1.25rem;">🔒 التحكم باستلام استمارات الطلبة</h2>
+                        <p style="color:#666; font-size:0.88rem; margin-top:0.25rem;">يمكنك إيقاف أو إعادة فتح استمارة تقديم الطلبة في أي وقت، مع بقاء صفحة إدارات المدارس وجميع الصفحات الأخرى مفعّلة.</p>
+                    </div>
+                    <span id="reg-lock-status-badge" style="padding:0.45rem 0.9rem; border-radius:20px; font-weight:bold; font-size:0.9rem; border:1px solid #a5d6a7; background:#e8f5e9; color:#1b5e20;">🟢 استلام استمارات الطلبة مفتوح حالياً</span>
+                </div>
+                <div id="reg-lock-alert" style="display:none; padding:0.7rem 1rem; border-radius:6px; margin-bottom:0.8rem; border:1px solid transparent; font-size:0.9rem;"></div>
+                <div class="form-row" style="align-items:flex-end;">
+                    <div class="form-group" style="flex:2; min-width:260px;">
+                        <label>الرسالة التي تظهر للطلبة عند الإيقاف</label>
+                        <input type="text" id="reg-lock-message-input" placeholder="عذراً، تم إيقاف استلام استمارات الطلبة حالياً من قبل الإدارة.">
+                    </div>
+                    <div style="display:flex; gap:0.5rem; flex-wrap:wrap; padding-bottom:0.2rem;">
+                        <button type="button" id="reg-lock-toggle-btn" class="btn" style="background-color:#c62828; color:#fff;" onclick="window.toggleStudentRegistrationLock()">🔒 إيقاف استلام استمارات الطلبة</button>
+                        <button type="button" class="btn btn-gold" onclick="window.saveRegistrationCloseMessage()">💾 حفظ الرسالة</button>
+                    </div>
+                </div>
+            </div>
+
             <!-- قسم ( اضافة مطبق ) -->
             <div class="card" id="admin-add-student-card">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem; border-bottom: 2px solid var(--border-color); padding-bottom: 1rem;">
@@ -4794,6 +4816,7 @@
     <script src="allowed_students_manager.js"></script>
     <script src="schools_manager.js"></script>
     <script src="principal_excel_export.js"></script>
+    <script src="registration_lock_manager.js"></script>
 </body>
 
 </html>
