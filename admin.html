@@ -186,6 +186,43 @@
             margin: 0 !important;
         }
 
+        .gender-mismatch-cell {
+            background-color: #ffebee !important;
+            color: #c62828 !important;
+            font-weight: bold !important;
+            border-color: #ef9a9a !important;
+        }
+
+        .gender-mismatch-select {
+            background-color: #ffebee !important;
+            color: #c62828 !important;
+            border: 2px solid #c62828 !important;
+            font-weight: bold !important;
+        }
+
+        .gender-filter-btn {
+            background-color: #ffebee;
+            color: #c62828;
+            border: 1px solid #ef9a9a;
+            padding: 0.5rem 0.9rem;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 0.88rem;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .gender-filter-btn:hover {
+            background-color: #ffcdd2;
+        }
+
+        .gender-filter-btn.active {
+            background-color: #c62828;
+            color: #fff;
+            border-color: #b71c1c;
+        }
+
         @media (max-width: 900px) {
             #admin-dashboard .table-container {
                 overflow-x: auto;
@@ -956,7 +993,7 @@
                 <div class="form-row">
                     <div class="form-group">
                         <label>الجنس</label>
-                        <select id="admin-student-gender">
+                        <select id="admin-student-gender" onchange="adminPopulateSchools()">
                             <option value="">اختر</option>
                             <option value="ذكر">ذكر</option>
                             <option value="أنثى">أنثى</option>
@@ -1099,9 +1136,11 @@
                             style="width:100%; padding:0.65rem 1rem; border:1px solid #ccc; border-radius:6px; font-size:0.95rem;">
                         <button type="button" class="btn btn-gold" onclick="clearAdminSearch()" style="padding:0.55rem 0.9rem; white-space:nowrap;">مسح</button>
                     </div>
-                    <div style="font-size:0.95rem; color:#333;">
-                        عدد السجلات: <span id="total-records" style="font-weight:bold; color:var(--nav-blue);">0</span>
-                        <span id="filtered-records-info" style="color:#1e7e34; font-weight:bold; margin-right:0.5rem;"></span>
+                    <div style="font-size:0.95rem; color:#333; display:flex; align-items:center; flex-wrap:wrap; gap:0.6rem;">
+                        <span>عدد السجلات: <span id="total-records" style="font-weight:bold; color:var(--nav-blue);">0</span></span>
+                        <span id="gender-mismatch-summary" style="background:#ffebee; color:#c62828; border:1px solid #ef9a9a; padding:2px 8px; border-radius:12px; font-weight:bold; font-size:0.86rem;">مخالفات الجنس: <span id="gender-mismatch-count">0</span></span>
+                        <button type="button" id="toggle-gender-mismatch-btn" class="gender-filter-btn" onclick="toggleGenderMismatchFilter()">🔴 عرض مخالفات الجنس فقط</button>
+                        <span id="filtered-records-info" style="color:#1e7e34; font-weight:bold;"></span>
                     </div>
                 </div>
                 <div class="table-container">
@@ -1171,7 +1210,7 @@
                                 </div>
                                 <div>
                                     <label style="display:block; font-weight:bold; margin-bottom:0.3rem; font-size:0.9rem;">الجنس</label>
-                                    <select id="edit-student-gender" style="width:100%; padding:0.55rem; border:1px solid #ccc; border-radius:6px;">
+                                    <select id="edit-student-gender" onchange="updateEditModalGenderHighlight()" style="width:100%; padding:0.55rem; border:1px solid #ccc; border-radius:6px;">
                                         <option value="ذكر">ذكر</option>
                                         <option value="أنثى">أنثى</option>
                                         <option value="انثى">انثى</option>
@@ -1179,15 +1218,15 @@
                                 </div>
                                 <div>
                                     <label style="display:block; font-weight:bold; margin-bottom:0.3rem; font-size:0.9rem;">الخيار الأول (المدرسة)</label>
-                                    <input type="text" id="edit-school-1" list="edit-schools-datalist" style="width:100%; padding:0.55rem; border:1px solid #ccc; border-radius:6px;">
+                                    <input type="text" id="edit-school-1" list="edit-schools-datalist" oninput="updateEditModalGenderHighlight()" style="width:100%; padding:0.55rem; border:1px solid #ccc; border-radius:6px;">
                                 </div>
                                 <div>
                                     <label style="display:block; font-weight:bold; margin-bottom:0.3rem; font-size:0.9rem;">الخيار الثاني (المدرسة)</label>
-                                    <input type="text" id="edit-school-2" list="edit-schools-datalist" style="width:100%; padding:0.55rem; border:1px solid #ccc; border-radius:6px;">
+                                    <input type="text" id="edit-school-2" list="edit-schools-datalist" oninput="updateEditModalGenderHighlight()" style="width:100%; padding:0.55rem; border:1px solid #ccc; border-radius:6px;">
                                 </div>
                                 <div>
                                     <label style="display:block; font-weight:bold; margin-bottom:0.3rem; font-size:0.9rem;">الخيار الثالث (المدرسة)</label>
-                                    <input type="text" id="edit-school-3" list="edit-schools-datalist" style="width:100%; padding:0.55rem; border:1px solid #ccc; border-radius:6px;">
+                                    <input type="text" id="edit-school-3" list="edit-schools-datalist" oninput="updateEditModalGenderHighlight()" style="width:100%; padding:0.55rem; border:1px solid #ccc; border-radius:6px;">
                                 </div>
                             </div>
                             <datalist id="edit-schools-datalist"></datalist>
@@ -1498,6 +1537,7 @@
             xmlContent += '<Styles>';
             xmlContent += '<Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Center" ss:Horizontal="Center"/><Font ss:FontName="Arial" ss:Size="11"/></Style>';
             xmlContent += '<Style ss:ID="HeaderStyle"><Alignment ss:Vertical="Center" ss:Horizontal="Center"/><Font ss:FontName="Arial" ss:Size="11" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#003366" ss:Pattern="Solid"/></Style>';
+            xmlContent += '<Style ss:ID="MismatchStyle"><Alignment ss:Vertical="Center" ss:Horizontal="Center"/><Font ss:FontName="Arial" ss:Size="11" ss:Bold="1" ss:Color="#C62828"/><Interior ss:Color="#FFEBEE" ss:Pattern="Solid"/></Style>';
             xmlContent += '</Styles>';
 
             const usedNames = new Set();
@@ -1509,9 +1549,15 @@
                 xmlContent += `<Worksheet ss:Name="${escapeXml(safeName)}" ss:RightToLeft="1"><Table>`;
                 rows.forEach((row, rIdx) => {
                     xmlContent += '<Row>';
-                    row.forEach(cell => {
+                    const rowGender = rIdx > 0 && row.length >= 9 ? row[8] : '';
+                    row.forEach((cell, cIdx) => {
                         const val = (cell === null || cell === undefined) ? '' : String(cell);
-                        const styleAttr = rIdx === 0 ? ' ss:StyleID="HeaderStyle"' : '';
+                        let styleAttr = '';
+                        if (rIdx === 0) {
+                            styleAttr = ' ss:StyleID="HeaderStyle"';
+                        } else if (cIdx >= 9 && cIdx <= 11 && typeof isSchoolGenderMismatch === 'function' && isSchoolGenderMismatch(rowGender, val)) {
+                            styleAttr = ' ss:StyleID="MismatchStyle"';
+                        }
                         xmlContent += `<Cell${styleAttr}><Data ss:Type="String">${escapeXml(val)}</Data></Cell>`;
                     });
                     xmlContent += '</Row>';
@@ -1962,6 +2008,7 @@
                 table { border-collapse: collapse; width: 100%; direction: rtl; font-family: 'Arial', sans-serif; font-size: 12px; }
                 th, td { border: 1px solid black; padding: 5px; text-align: center; }
                 th { background-color: #003366; color: white; }
+                .gender-mismatch-cell { background-color: #ffebee !important; color: #c62828 !important; font-weight: bold !important; }
             </style>
         </head>
         <body>
@@ -2053,6 +2100,57 @@
         }
 
         window._adminAllStudents = [];
+        window._adminOnlyGenderMismatch = false;
+
+        function normalizeStudentGender(gender) {
+            const g = String(gender || '').trim()
+                .replace(/[أإآ]/g, 'ا')
+                .replace(/ى/g, 'ي')
+                .toLowerCase();
+            if (!g) return '';
+            if (g.includes('ذكر') || g.includes('بنين') || g === 'male') return 'male';
+            if (g.includes('انثي') || g.includes('بنات') || g === 'female') return 'female';
+            return '';
+        }
+
+        function detectSchoolGender(schoolName) {
+            const n = String(schoolName || '').trim();
+            if (!n) return '';
+            if (/للبنات|اللبنات|(?:^|\s)بنات\s*$/.test(n)) return 'female';
+            if (/للبنين|اللبنين|(?:^|\s)بنين\s*$/.test(n)) return 'male';
+            return '';
+        }
+
+        function isSchoolGenderMismatch(studentGender, schoolName) {
+            const sg = normalizeStudentGender(studentGender);
+            const scg = detectSchoolGender(schoolName);
+            if (!sg || !scg) return false;
+            return (sg === 'male' && scg === 'female') || (sg === 'female' && scg === 'male');
+        }
+
+        function getGenderMismatchReason(studentGender, schoolName) {
+            const sg = normalizeStudentGender(studentGender);
+            const scg = detectSchoolGender(schoolName);
+            if (sg === 'male' && scg === 'female') return 'مخالفة جنس: طالب ذكر اختار مدرسة للبنات';
+            if (sg === 'female' && scg === 'male') return 'مخالفة جنس: طالبة أنثى اختارت مدرسة للبنين';
+            return '';
+        }
+
+        function studentHasGenderMismatch(s) {
+            if (!s) return false;
+            return isSchoolGenderMismatch(s.gender, s.school1Name) ||
+                   isSchoolGenderMismatch(s.gender, s.school2Name) ||
+                   isSchoolGenderMismatch(s.gender, s.school3Name);
+        }
+
+        function renderSchoolChoiceCell(studentGender, schoolName) {
+            const safeName = escapeAdminHtml(schoolName);
+            if (isSchoolGenderMismatch(studentGender, schoolName)) {
+                const reason = escapeAdminHtml(getGenderMismatchReason(studentGender, schoolName));
+                return `<td class="gender-mismatch-cell" style="background-color:#ffebee; color:#c62828; font-weight:bold;" title="${reason}">${safeName}</td>`;
+            }
+            return `<td>${safeName}</td>`;
+        }
 
         function escapeAdminHtml(str) {
             return String(str ?? '')
@@ -2067,10 +2165,14 @@
             const tbody = document.querySelector('#admin-table tbody');
             const searchInput = document.getElementById('admin-table-search');
             const filterInfo = document.getElementById('filtered-records-info');
+            const mismatchCountEl = document.getElementById('gender-mismatch-count');
             const query = (searchInput ? searchInput.value : '').trim().toLowerCase();
 
             const all = window._adminAllStudents || [];
-            const filtered = !query ? all : all.filter(s => {
+            const totalMismatches = all.filter(studentHasGenderMismatch).length;
+            if (mismatchCountEl) mismatchCountEl.textContent = totalMismatches;
+
+            let filtered = !query ? all : all.filter(s => {
                 const haystack = [
                     s.name, s.code, s.university, s.college, s.department,
                     s.sector, s.studyType, s.gender,
@@ -2079,13 +2181,21 @@
                 return haystack.includes(query);
             });
 
+            if (window._adminOnlyGenderMismatch) {
+                filtered = filtered.filter(studentHasGenderMismatch);
+            }
+
             if (filterInfo) {
-                filterInfo.textContent = query ? `(نتائج البحث: ${filtered.length} من ${all.length})` : '';
+                if (query || window._adminOnlyGenderMismatch) {
+                    filterInfo.textContent = `(المعروض: ${filtered.length} من ${all.length})`;
+                } else {
+                    filterInfo.textContent = '';
+                }
             }
 
             tbody.innerHTML = '';
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="13" style="text-align:center; padding: 2rem;">${query ? 'لا توجد نتائج مطابقة للبحث' : 'لا توجد بيانات مسجلة حالياً'}</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="13" style="text-align:center; padding: 2rem;">${(query || window._adminOnlyGenderMismatch) ? 'لا توجد نتائج مطابقة للبحث أو الفلتر' : 'لا توجد بيانات مسجلة حالياً'}</td></tr>`;
                 return;
             }
 
@@ -2094,9 +2204,19 @@
                 const actionsHtml = s._fbKey
                     ? `<div class="admin-action-btns"><button type="button" onclick="openEditStudentModal('${keyAttr}')" style="background:#1976d2; color:#fff; border:none; padding:3px 6px; border-radius:4px; cursor:pointer; font-size:0.74rem;">✏️ تعديل</button><button type="button" onclick="deleteSingleStudent('${keyAttr}')" style="background:#c62828; color:#fff; border:none; padding:3px 6px; border-radius:4px; cursor:pointer; font-size:0.74rem;">🗑️ حذف</button></div>`
                     : '<span style="color:#999; font-size:0.78rem;">غير متزامن</span>';
-                return `<tr><td>${i + 1}</td><td>${escapeAdminHtml(s.name)}</td><td>${escapeAdminHtml(s.code)}</td><td>${escapeAdminHtml(s.university)}</td><td>${escapeAdminHtml(s.college)}</td><td>${escapeAdminHtml(s.department)}</td><td>${escapeAdminHtml(s.sector)}</td><td>${escapeAdminHtml(s.studyType)}</td><td>${escapeAdminHtml(s.gender)}</td><td>${escapeAdminHtml(s.school1Name)}</td><td>${escapeAdminHtml(s.school2Name)}</td><td>${escapeAdminHtml(s.school3Name)}</td><td class="no-export">${actionsHtml}</td></tr>`;
+                return `<tr><td>${i + 1}</td><td>${escapeAdminHtml(s.name)}</td><td>${escapeAdminHtml(s.code)}</td><td>${escapeAdminHtml(s.university)}</td><td>${escapeAdminHtml(s.college)}</td><td>${escapeAdminHtml(s.department)}</td><td>${escapeAdminHtml(s.sector)}</td><td>${escapeAdminHtml(s.studyType)}</td><td>${escapeAdminHtml(s.gender)}</td>${renderSchoolChoiceCell(s.gender, s.school1Name)}${renderSchoolChoiceCell(s.gender, s.school2Name)}${renderSchoolChoiceCell(s.gender, s.school3Name)}<td class="no-export">${actionsHtml}</td></tr>`;
             }).join('');
             tbody.innerHTML = rowsHtml;
+        };
+
+        window.toggleGenderMismatchFilter = function () {
+            window._adminOnlyGenderMismatch = !window._adminOnlyGenderMismatch;
+            const btn = document.getElementById('toggle-gender-mismatch-btn');
+            if (btn) {
+                btn.classList.toggle('active', window._adminOnlyGenderMismatch);
+                btn.textContent = window._adminOnlyGenderMismatch ? 'عرض جميع السجلات' : '🔴 عرض مخالفات الجنس فقط';
+            }
+            window.renderAdminTableRows();
         };
 
         window.filterAdminTable = function () {
@@ -2106,6 +2226,14 @@
         window.clearAdminSearch = function () {
             const searchInput = document.getElementById('admin-table-search');
             if (searchInput) searchInput.value = '';
+            if (window._adminOnlyGenderMismatch) {
+                window._adminOnlyGenderMismatch = false;
+                const btn = document.getElementById('toggle-gender-mismatch-btn');
+                if (btn) {
+                    btn.classList.remove('active');
+                    btn.textContent = '🔴 عرض مخالفات الجنس فقط';
+                }
+            }
             window.renderAdminTableRows();
         };
 
@@ -2176,7 +2304,19 @@
             document.getElementById('edit-school-2').value = st.school2Name || '';
             document.getElementById('edit-school-3').value = st.school3Name || '';
 
+            updateEditModalGenderHighlight();
             if (modal) modal.style.display = 'flex';
+        };
+
+        window.updateEditModalGenderHighlight = function () {
+            const gender = document.getElementById('edit-student-gender')?.value || '';
+            ['edit-school-1', 'edit-school-2', 'edit-school-3'].forEach(id => {
+                const inp = document.getElementById(id);
+                if (!inp) return;
+                const mismatch = isSchoolGenderMismatch(gender, inp.value);
+                inp.classList.toggle('gender-mismatch-select', mismatch);
+                inp.title = mismatch ? getGenderMismatchReason(gender, inp.value) : '';
+            });
         };
 
         window.closeEditStudentModal = function () {
@@ -2734,6 +2874,7 @@
             const s1 = document.getElementById('admin-school-1')?.value || '';
             const s2 = document.getElementById('admin-school-2')?.value || '';
             const s3 = document.getElementById('admin-school-3')?.value || '';
+            const gender = document.getElementById('admin-student-gender')?.value || '';
 
             ['admin-school-1', 'admin-school-2', 'admin-school-3'].forEach(id => {
                 const sel = document.getElementById(id);
@@ -2746,6 +2887,11 @@
                                                 (id !== 'admin-school-3' && s3 === val);
                     opt.disabled = isSelectedElsewhere;
                 });
+                const selectedOpt = sel.options[sel.selectedIndex];
+                const schoolName = selectedOpt ? (selectedOpt.dataset.name || selectedOpt.textContent) : '';
+                const mismatch = sel.value && isSchoolGenderMismatch(gender, schoolName);
+                sel.classList.toggle('gender-mismatch-select', !!mismatch);
+                sel.title = mismatch ? getGenderMismatchReason(gender, schoolName) : '';
             });
         }
 
@@ -2753,6 +2899,7 @@
             const sector = document.getElementById('admin-student-sector')?.value || '';
             const college = document.getElementById('admin-student-college')?.value || '';
             const dept = document.getElementById('admin-student-department')?.value || '';
+            const gender = document.getElementById('admin-student-gender')?.value || '';
 
             const s1 = document.getElementById('admin-school-1');
             const s2 = document.getElementById('admin-school-2');
@@ -2790,6 +2937,12 @@
                     opt.value = sch.code;
                     opt.dataset.name = sch.name;
                     opt.textContent = sch.name;
+                    if (isSchoolGenderMismatch(gender, sch.name)) {
+                        opt.dataset.genderMismatch = 'true';
+                        opt.style.color = '#c62828';
+                        opt.style.backgroundColor = '#ffebee';
+                        opt.style.fontWeight = 'bold';
+                    }
                     sel.appendChild(opt);
                 });
 
