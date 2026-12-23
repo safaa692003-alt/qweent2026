@@ -1353,6 +1353,7 @@
     <script src="schools_db.js"></script>
     <script src="allowed_students_db.js"></script>
     <script src="xlsx.full.min.js"></script>
+    <script src="styled_excel_export.js"></script>
 
     <script>
         const ADMIN_CREDENTIALS = {
@@ -1491,6 +1492,17 @@
             if (!sheetsMap || Object.keys(sheetsMap).length === 0) {
                 alert('لا توجد بيانات متاحة للتصدير');
                 return;
+            }
+
+            if (typeof exportStyledMultiSheetXlsx === 'function') {
+                try {
+                    const mismatchFn = typeof isSchoolGenderMismatch === 'function' ? isSchoolGenderMismatch : null;
+                    if (exportStyledMultiSheetXlsx(sheetsMap, fileName, sanitizeSheetName, mismatchFn)) {
+                        return;
+                    }
+                } catch (e) {
+                    console.error('Styled XLSX export error:', e);
+                }
             }
 
             if (typeof XLSX !== 'undefined') {
@@ -1640,7 +1652,9 @@
         }
 
         function exportToExcel() {
-            let students = JSON.parse(localStorage.getItem('students')) || [];
+            let students = (Array.isArray(window._adminAllStudents) && window._adminAllStudents.length)
+                ? window._adminAllStudents
+                : (JSON.parse(localStorage.getItem('students')) || []);
 
             // إذا كان التخزين المحلي فارغاً، نحاول القراءة من الجدول الظاهر
             if (!students.length) {
