@@ -734,20 +734,221 @@
             }
         }
 
-        @media (max-width: 768px) {
-            .form-row {
-                flex-direction: column;
+        @media screen and (max-width: 1024px) {
+            header {
+                padding: 1rem 2rem;
+                gap: 1rem;
+            }
+
+            .logo-placeholder {
+                width: 76px;
+                height: 76px;
+            }
+
+            main {
+                margin: 1.5rem auto;
+                padding: 0 1rem;
+            }
+
+            .principal-cards-wrapper {
+                gap: 1.5rem;
+                margin: 2rem auto;
+            }
+        }
+
+        @media screen and (max-width: 768px) {
+            html,
+            body {
+                overflow-x: hidden;
+            }
+
+            header {
+                padding: 0.85rem 1rem;
+                gap: 0.65rem;
+            }
+
+            .header-title h1 {
+                font-size: 1rem;
+                line-height: 1.3;
+            }
+
+            .header-title p {
+                font-size: 0.8rem;
+            }
+
+            .logo-placeholder {
+                width: 62px;
+                height: 62px;
+                flex-shrink: 0;
+            }
+
+            nav {
+                padding: 0.6rem;
                 gap: 0.5rem;
             }
 
+            nav button {
+                padding: 0.55rem 1rem;
+                font-size: 0.88rem;
+                flex: 1 1 auto;
+            }
+
+            main {
+                margin: 1rem auto;
+                padding: 0 0.75rem;
+            }
+
+            .card {
+                padding: 1.25rem 1rem;
+                margin-bottom: 1.25rem;
+            }
+
+            .note-box {
+                padding: 1rem;
+                font-size: 0.9rem;
+                line-height: 1.65;
+            }
+
+            .form-row {
+                flex-direction: column;
+                gap: 0.85rem;
+                margin-bottom: 1rem;
+            }
+
+            .form-group {
+                flex-direction: column;
+                align-items: stretch;
+                min-width: 0;
+                width: 100%;
+            }
+
             .form-group label {
-                min-width: 100%;
+                min-width: 0;
+                width: 100%;
                 margin-left: 0;
-                margin-bottom: 0.5rem;
+                margin-bottom: 0.4rem;
+                padding: 0.6rem 1rem;
+                font-size: 0.92rem;
+            }
+
+            input,
+            select {
+                width: 100%;
+                font-size: 16px;
+                padding: 0.75rem;
+            }
+
+            .principal-cards-wrapper {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 1.25rem;
+                margin: 1rem auto;
+                padding: 0;
+            }
+
+            .principal-cards-wrapper .login-card {
+                flex: 1 1 auto;
+                width: 100%;
+                max-width: 100%;
+            }
+
+            .login-card {
+                margin: 1.5rem auto;
+            }
+
+            .login-header {
+                padding: 0.9rem 1rem;
+                font-size: 1.08rem;
+            }
+
+            .login-body {
+                padding: 1.25rem 1rem;
+            }
+
+            .login-input-group {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 0.45rem;
+                margin-bottom: 1rem;
+            }
+
+            .login-input-group label,
+            .principal-cards-wrapper .login-input-group label {
+                min-width: 0;
+                width: 100%;
+                padding: 0.6rem 1rem;
+                font-size: 0.92rem;
+                text-align: center;
+            }
+
+            .login-input-group input,
+            .login-input-group select {
+                width: 100%;
+                font-size: 16px;
+                padding: 0.75rem;
+            }
+
+            .btn-container,
+            .print-btn-wrapper {
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 0.6rem;
+            }
+
+            .btn {
+                padding: 0.75rem 1.25rem;
+                font-size: 0.95rem;
+                justify-content: center;
+            }
+
+            .table-container {
+                -webkit-overflow-scrolling: touch;
+            }
+
+            th,
+            td {
+                padding: 0.65rem 0.7rem;
+                font-size: 0.88rem;
             }
 
             .review-grid {
                 grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+
+            .success-card {
+                padding: 2rem 1.25rem;
+            }
+
+            footer {
+                padding: 0.85rem 1rem;
+                font-size: 0.82rem;
+            }
+        }
+
+        @media screen and (max-width: 480px) {
+            header {
+                padding: 0.75rem 0.65rem;
+                gap: 0.4rem;
+            }
+
+            .header-title h1 {
+                font-size: 0.88rem;
+            }
+
+            .header-title p {
+                font-size: 0.74rem;
+            }
+
+            .logo-placeholder {
+                width: 50px;
+                height: 50px;
+            }
+
+            .btn-container .btn,
+            .print-btn-wrapper .btn {
+                width: 100%;
             }
         }
 
@@ -2554,6 +2755,12 @@
                 schoolsInSector = SCHOOLS_DB.filter(s => s.sector === sector && s.list === listType);
             }
 
+            // فلترة المدارس حسب جنس الطالب: إخفاء مدارس البنات للذكر وإخفاء مدارس البنين للأنثى
+            const studentGender = currentStudent.gender || (document.getElementById('student-gender')?.value || '');
+            if (typeof isSchoolGenderMismatch === 'function' && studentGender) {
+                schoolsInSector = schoolsInSector.filter(s => !isSchoolGenderMismatch(studentGender, s.name));
+            }
+
             ['school-1', 'school-2', 'school-3'].forEach(id => {
                 const sel = document.getElementById(id);
                 // دائماً تصفير الاختيار السابق — كل طالب يبدأ من جديد
@@ -2574,12 +2781,6 @@
                         opt.style.color = '#d32f2f';
                         opt.style.backgroundColor = '#ffcdd2';
                         opt.textContent = `✗ ${school.name} (${availability.count}/${availability.maxCapacity} - مكتملة)`;
-                    } else if (typeof isSchoolGenderMismatch === 'function' && isSchoolGenderMismatch(currentStudent.gender, school.name)) {
-                        // مدرسة مخالفة لجنس الطالب — تظهر ملونة باللون الأحمر
-                        opt.dataset.genderMismatch = 'true';
-                        opt.style.color = '#c62828';
-                        opt.style.backgroundColor = '#ffebee';
-                        opt.style.fontWeight = 'bold';
                     }
 
                     sel.appendChild(opt);
@@ -2627,8 +2828,17 @@
                 } catch (_) {}
             }
             const selectedCodes = [s1, s2, s3];
+            const studentGender = currentStudent.gender || (document.getElementById('student-gender')?.value || '');
             for (const code of selectedCodes) {
                 const school = SCHOOLS_DB.find(s => s.code === code);
+                if (school && typeof isSchoolGenderMismatch === 'function' && isSchoolGenderMismatch(studentGender, school.name)) {
+                    await populateSchoolSelects();
+                    const reason = typeof getGenderMismatchReason === 'function'
+                        ? getGenderMismatchReason(studentGender, school.name)
+                        : 'المدرسة المختارة لا تتوافق مع جنس الطالب';
+                    showAlert('school-alert', `عذراً، لا يمكن اختيار المدرسة "${school.name}" (${reason}). يرجى اختيار مدرسة مناسبة.`);
+                    return;
+                }
                 const availability = checkSchoolAvailability(code, currentStudent, students);
                 if (!availability.available) {
                     await populateSchoolSelects();
