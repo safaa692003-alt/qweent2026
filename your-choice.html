@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>اختيارك - مديرية تربية المثنى</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-blue: #1a2a6c;
+            --nav-blue: #005b96;
+            --gold-yellow: #f4d03f;
+            --bg-light: #f4f7f6;
+            --text-dark: #2c3e50;
+            --white: #ffffff;
+            --success-green: #1e7e34;
+            --danger-red: #c62828;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Cairo', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background: linear-gradient(135deg, #001f3f 0%, #003366 50%, #004080 100%);
+            color: var(--white);
+            padding: 1.2rem 1.5rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            border-bottom: 4px solid var(--gold-yellow);
+        }
+
+        .header-inner {
+            max-width: 780px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .header-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.9rem;
+        }
+
+        .header-brand img {
+            width: 58px;
+            height: 58px;
+            border-radius: 50%;
+            background: #fff;
+            padding: 3px;
+            object-fit: contain;
+        }
+
+        .header-brand h1 {
+            font-size: 1.45rem;
+            margin-bottom: 0.15rem;
+        }
+
+        .header-brand p {
+            font-size: 0.86rem;
+            color: var(--gold-yellow);
+        }
+
+        main {
+            flex: 1;
+            max-width: 720px;
+            width: 100%;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+
+        .card {
+            background: var(--white);
+            border-radius: 12px;
+            padding: 1.8rem;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+            border-top: 5px solid var(--nav-blue);
+        }
+
+        .card-title {
+            text-align: center;
+            color: var(--primary-blue);
+            font-size: 1.55rem;
+            margin-bottom: 0.4rem;
+        }
+
+        .card-subtitle {
+            text-align: center;
+            color: #64748b;
+            font-size: 0.92rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.15rem;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 700;
+            margin-bottom: 0.4rem;
+            color: var(--primary-blue);
+            font-size: 0.96rem;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 0.78rem 1rem;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 1rem;
+            background: #fff;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--nav-blue);
+            box-shadow: 0 0 0 3px rgba(0, 91, 150, 0.13);
+        }
+
+        .school-result-input {
+            background: #f8fafc !important;
+            color: #64748b;
+            font-weight: 700;
+            text-align: center;
+            cursor: default;
+        }
+
+        .school-result-input.matched {
+            background: #e8f5e9 !important;
+            border-color: #2e7d32 !important;
+            color: #1b5e20 !important;
+            font-size: 1.12rem;
+            box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.14);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 0.85rem 1.2rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.02rem;
+            font-weight: 700;
+            cursor: pointer;
+            background: linear-gradient(135deg, #005b96, #1a2a6c);
+            color: #fff;
+            transition: opacity 0.15s ease, transform 0.12s ease;
+            margin-bottom: 1.2rem;
+        }
+
+        .btn:hover:not(:disabled) {
+            opacity: 0.94;
+            transform: translateY(-1px);
+        }
+
+        .btn:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+
+        .alert {
+            display: none;
+            padding: 0.85rem 1rem;
+            border-radius: 8px;
+            margin-bottom: 1.1rem;
+            font-size: 0.94rem;
+            font-weight: 600;
+            border: 1px solid transparent;
+            text-align: center;
+        }
+
+        .alert.error {
+            background: #ffebee;
+            color: var(--danger-red);
+            border-color: #ffcdd2;
+        }
+
+        .alert.success {
+            background: #e8f5e9;
+            color: var(--success-green);
+            border-color: #a5d6a7;
+        }
+
+        .nav-link {
+            display: inline-block;
+            background: var(--gold-yellow);
+            color: var(--primary-blue);
+            padding: 0.45rem 0.95rem;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 0.9rem;
+        }
+
+        footer {
+            text-align: center;
+            padding: 1rem;
+            color: #64748b;
+            font-size: 0.86rem;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="header-inner">
+            <div class="header-brand">
+                <img src="logo1.png" alt="شعار المديرية" onerror="this.style.display='none'">
+                <div>
+                    <h1>اختيارك</h1>
+                    <p>مديرية تربية المثنى — قسم الإعداد والتدريب</p>
+                </div>
+            </div>
+            <a href="index.html" class="nav-link">الصفحة الرئيسية</a>
+        </div>
+    </header>
+
+    <main>
+        <div class="card">
+            <h2 class="card-title">🎯 اختيارك</h2>
+            <p class="card-subtitle">أدخل اسمك الرباعي وكود الطالب الخاص بك لمعرفة المدرسة التي تم قبولك بها (الخيار الأول)</p>
+
+            <div id="choice-alert" class="alert"></div>
+
+            <div class="form-group">
+                <label for="choice-student-name">اسم الطالب الرباعي</label>
+                <input type="text" id="choice-student-name" placeholder="أدخل اسم الطالب الرباعي" autocomplete="off">
+            </div>
+
+            <div class="form-group">
+                <label for="choice-student-code">كود الطالب</label>
+                <input type="text" id="choice-student-code" dir="ltr" placeholder="أدخل كود الطالب (مثال: HE0002 أو KLM-817)" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12">
+            </div>
+
+            <button type="button" id="choice-check-btn" class="btn" onclick="checkStudentChoice()">🔍 عرض المدرسة التي قُبلت بها</button>
+
+            <div class="form-group" style="margin-bottom:0;">
+                <label for="choice-accepted-school">اسم المدرسة التي قُبل بها الطالب (الخيار الأول)</label>
+                <input type="text" id="choice-accepted-school" class="school-result-input" readonly placeholder="سيظهر اسم المدرسة هنا بعد تطابق المعلومات...">
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        م.م صفاء هادي عبد العالي — مدير قسم الإعداد والتدريب
+    </footer>
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyCZ1fpRVevSxSDZD5YnaxFMpSr6lpWiuXw",
+            authDomain: "collstudents.firebaseapp.com",
+            projectId: "collstudents",
+            storageBucket: "collstudents.firebasestorage.app",
+            messagingSenderId: "757968530048",
+            appId: "1:757968530048:web:c355fca1bbc415f3a09465",
+            databaseURL: "https://collstudents-default-rtdb.europe-west1.firebasedatabase.app"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        function toAsciiDigits(str) {
+            return String(str || '').replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660));
+        }
+
+        function normalizeCode(code) {
+            return toAsciiDigits(code).trim().replace(/[\s\-_]+/g, '').toUpperCase();
+        }
+
+        function sanitizeFirebaseKey(key) {
+            return String(key || '').replace(/[.#$\[\]\/]/g, '_');
+        }
+
+        function normalizeArabicName(name) {
+            return String(name || '')
+                .trim()
+                .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+                .replace(/[أإآٱ]/g, 'ا')
+                .replace(/ة/g, 'ه')
+                .replace(/ى/g, 'ي')
+                .replace(/ئ/g, 'ي')
+                .replace(/ؤ/g, 'و')
+                .replace(/\s+/g, ' ')
+                .replace(/(^|\s)عبد\s+ال/g, '$1عبدال')
+                .trim();
+        }
+
+        function isArabicNameMatch(enteredName, registeredName) {
+            const normEntered = normalizeArabicName(enteredName);
+            const normReg = normalizeArabicName(registeredName);
+            if (!normEntered || !normReg) return false;
+            if (normEntered === normReg) return true;
+
+            const enteredParts = normEntered.split(' ').filter(Boolean);
+            const regParts = normReg.split(' ').filter(Boolean);
+            if (enteredParts.length < 3 || regParts.length < 2) return false;
+
+            const minLen = Math.min(enteredParts.length, regParts.length);
+            if (minLen >= 3) {
+                let allMatch = true;
+                for (let i = 0; i < minLen; i++) {
+                    if (enteredParts[i] !== regParts[i]) { allMatch = false; break; }
+                }
+                if (allMatch) return true;
+            }
+            if (regParts.length === 2) {
+                return regParts[0] === enteredParts[0] && regParts[1] === enteredParts[1];
+            }
+            return false;
+        }
+
+        function showChoiceAlert(msg, type) {
+            const el = document.getElementById('choice-alert');
+            el.textContent = msg;
+            el.className = 'alert ' + (type || 'error');
+            el.style.display = 'block';
+        }
+
+        function clearSchoolResult() {
+            const schoolInput = document.getElementById('choice-accepted-school');
+            schoolInput.value = '';
+            schoolInput.classList.remove('matched');
+            const alertEl = document.getElementById('choice-alert');
+            alertEl.style.display = 'none';
+        }
+
+        async function checkStudentChoice() {
+            const nameInput = document.getElementById('choice-student-name');
+            const codeInput = document.getElementById('choice-student-code');
+            const schoolInput = document.getElementById('choice-accepted-school');
+            const btn = document.getElementById('choice-check-btn');
+
+            const enteredName = nameInput.value.trim();
+            const enteredCode = codeInput.value.trim();
+
+            schoolInput.value = '';
+            schoolInput.classList.remove('matched');
+
+            if (!enteredName || !enteredCode) {
+                showChoiceAlert('يرجى إدخال اسم الطالب الرباعي وكود الطالب أولاً.', 'error');
+                return;
+            }
+
+            const normEnteredCode = normalizeCode(enteredCode);
+            const fbKey = sanitizeFirebaseKey(normEnteredCode);
+            if (!fbKey) {
+                showChoiceAlert('يرجى إدخال كود طالب صحيح.', 'error');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = '⏳ جاري التحقق من المعلومات...';
+
+            try {
+                const snap = await db.ref('accepted_choices/records/' + fbKey).once('value');
+                const val = snap.val();
+
+                if (!val) {
+                    showChoiceAlert('عذراً، كود الطالب غير موجود في قائمة النتائج المرفوعة حالياً.', 'error');
+                    return;
+                }
+
+                const list = Array.isArray(val) ? val : Object.values(val);
+                const matched = list.find(item => item && isArabicNameMatch(enteredName, item.name));
+
+                if (!matched) {
+                    showChoiceAlert('عذراً، الاسم المدخل غير مطابق لكود الطالب. يرجى التأكد من كتابة الاسم الرباعي والكود بشكل صحيح.', 'error');
+                    return;
+                }
+
+                schoolInput.value = matched.school || '';
+                schoolInput.classList.add('matched');
+                showChoiceAlert('✅ تم تطابق المعلومات بنجاح — المدرسة المقبول بها (الخيار الأول):', 'success');
+            } catch (err) {
+                console.error('checkStudentChoice error:', err);
+                showChoiceAlert('حدث خطأ أثناء الاتصال بقاعدة البيانات. يرجى المحاولة مرة أخرى.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '🔍 عرض المدرسة التي قُبلت بها';
+            }
+        }
+
+        document.getElementById('choice-student-name').addEventListener('input', clearSchoolResult);
+        document.getElementById('choice-student-code').addEventListener('input', clearSchoolResult);
+        document.getElementById('choice-student-code').addEventListener('keypress', e => {
+            if (e.key === 'Enter') checkStudentChoice();
+        });
+        document.getElementById('choice-student-name').addEventListener('keypress', e => {
+            if (e.key === 'Enter') checkStudentChoice();
+        });
+    </script>
+</body>
+
+</html>

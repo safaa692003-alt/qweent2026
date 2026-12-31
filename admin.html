@@ -1077,6 +1077,35 @@
                 </div>
             </div>
 
+            <!-- إدارة صفحة ( اختيارك ) - رفع ملف Excel لنتائج القبول (الخيار الأول) -->
+            <div class="card" id="admin-your-choice-card" style="max-width:1100px; margin-left:auto; margin-right:auto; border-top:4px solid #1e7e34;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.8rem; margin-bottom:0.7rem;">
+                    <div>
+                        <h2 style="color:var(--primary-blue); margin:0; font-size:1.25rem;">🎯 إدارة صفحة ( اختيارك ) — رفع ملف Excel للنتائج</h2>
+                        <p id="your-choice-meta-info" style="color:#666; font-size:0.86rem; margin-top:0.25rem;">لم يتم رفع ملف نتائج بعد.</p>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+                        <span style="font-size:0.9rem; color:#333;">الطلبة المفعّلون: <b id="your-choice-total-count" style="color:#1e7e34;">0</b></span>
+                        <a href="your-choice.html" target="_blank" class="btn btn-blue" style="text-decoration:none; padding:0.45rem 0.9rem; font-size:0.88rem;">🔗 فتح صفحة اختيارك</a>
+                    </div>
+                </div>
+                <p style="font-size:0.86rem; color:#555; margin-bottom:0.8rem;">
+                    ارفع ملف Excel يحتوي على: <b>اسم الطالب الرباعي</b> + <b>كود الطالب</b> + <b>اسم المدرسة (الخيار الأول)</b> (يمكن رفع ملف التقرير التراكمي مباشرةً، وسيقرأ عمود «الخيار الأول» تلقائياً).
+                </p>
+                <div id="your-choice-mgr-alert" style="display:none; padding:0.75rem 1rem; border-radius:6px; margin-bottom:0.8rem; border:1px solid transparent; font-size:0.9rem; line-height:1.6;"></div>
+                <input type="file" id="your-choice-excel-file" accept=".xlsx,.xls,.csv" style="display:none;" onchange="window.handleYourChoiceExcelFile(event)">
+                <div id="your-choice-file-info" style="background:#f8f9fa; border:1px dashed #b0bec5; border-radius:6px; padding:0.65rem 0.9rem; margin-bottom:0.8rem; font-size:0.88rem; color:#666;">
+                    لم يتم اختيار ملف Excel بعد.
+                </div>
+                <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                    <button type="button" class="btn btn-blue" onclick="window.triggerYourChoiceExcelUpload()">📂 اختيار وفحص ملف Excel</button>
+                    <button type="button" class="btn btn-green" id="your-choice-save-replace-btn" onclick="window.saveYourChoiceExcel('replace')" disabled>💾 اعتماد ورفع الملف (استبدال)</button>
+                    <button type="button" class="btn btn-green" style="background-color:#0f766e;" id="your-choice-save-merge-btn" onclick="window.saveYourChoiceExcel('merge')" disabled>➕ إضافة / تحديث فوق القائمة الحالية</button>
+                    <button type="button" class="btn btn-gold" onclick="window.downloadYourChoiceTemplate()">📄 تحميل نموذج Excel</button>
+                    <button type="button" class="btn btn-gold" style="background:#ffebee; color:#c62828;" onclick="window.clearYourChoiceData()">🗑️ مسح النتائج</button>
+                </div>
+            </div>
+
             <!-- قسم ( اضافة مطبق ) -->
             <div class="card" id="admin-add-student-card">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem; border-bottom: 2px solid var(--border-color); padding-bottom: 1rem;">
@@ -3360,5 +3389,6 @@
     <script src="allowed_students_manager.js"></script>
     <script src="schools_manager.js"></script>
     <script src="registration_lock_manager.js"></script>
+    <script src="your_choice_manager.js"></script>
 </body>
 </html>

@@ -25,6 +25,10 @@
         "destination": "/schools-admin.html"
       },
       {
+        "source": "/your-choice",
+        "destination": "/your-choice.html"
+      },
+      {
         "source": "/check-school",
         "destination": "/check-school.html"
       },
