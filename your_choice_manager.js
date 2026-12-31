@@ -216,14 +216,27 @@
         try {
             const buffer = await file.arrayBuffer();
             const workbook = XLSX.read(new Uint8Array(buffer), { type: 'array' });
-            let allRows = [];
+            const combinedRecords = [];
+            let totalSkipped = 0;
+            const sheetSummaries = [];
+
             workbook.SheetNames.forEach(sheetName => {
                 const ws = workbook.Sheets[sheetName];
                 const sheetRows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
-                allRows = allRows.concat(sheetRows);
+                const sheetParsed = parseYourChoiceExcelRows(sheetRows);
+                if (sheetParsed.records.length > 0) {
+                    sheetParsed.records.forEach(r => combinedRecords.push(r));
+                    sheetSummaries.push(`${sheetName}: ${sheetParsed.records.length}`);
+                }
+                totalSkipped += sheetParsed.skipped || 0;
             });
 
-            const parsed = parseYourChoiceExcelRows(allRows);
+            const parsed = {
+                records: combinedRecords,
+                skipped: totalSkipped,
+                sheetCount: workbook.SheetNames.length,
+                sheetSummaries: sheetSummaries
+            };
             _pendingRecords = parsed.records;
             _pendingFileName = file.name;
             updateChoiceUploadUi(file.name, parsed);
@@ -231,7 +244,10 @@
             if (parsed.records.length === 0) {
                 showChoiceAdminAlert('⚠️ لم يتم العثور على صفوف مكتملة (الاسم + الكود + المدرسة الخيار الأول). تأكد من وجود أعمدة: الاسم، الكود، والمدرسة (أو الخيار الأول).', 'warn');
             } else {
-                showChoiceAdminAlert(`🔍 تم فحص الملف بنجاح: جاهز لرفع <b>${parsed.records.length}</b> طالب إلى صفحة «اختيارك». اضغط زر <b>«اعتماد ورفع الملف»</b> لحفظه.`, 'success');
+                const sheetsNote = parsed.sheetSummaries.length > 1
+                    ? `<br>📑 الشيتات المقروءة (${parsed.sheetSummaries.length}): ${escapeHtml(parsed.sheetSummaries.join(' | '))}`
+                    : '';
+                showChoiceAdminAlert(`🔍 تم فحص الملف بنجاح: جاهز لرفع <b>${parsed.records.length}</b> طالب إلى صفحة «اختيارك».${sheetsNote}<br>اضغط زر <b>«اعتماد ورفع الملف»</b> لحفظه.`, 'success');
             }
         } catch (err) {
             console.error('handleYourChoiceExcelFile error:', err);
