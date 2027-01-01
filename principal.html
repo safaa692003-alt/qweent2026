@@ -413,8 +413,9 @@
         }
 
         .selected-code-badge {
-            min-height: 2.2rem;
-            margin-top: 0.8rem;
+            min-height: 2rem;
+            margin-top: 0.4rem;
+            margin-bottom: 0.4rem;
             font-size: 0.95rem;
             font-weight: bold;
             color: var(--success-green);
@@ -424,6 +425,10 @@
             transition: all 0.3s;
             border-radius: 6px;
             padding: 0.3rem 0.6rem;
+        }
+
+        .selected-code-badge:empty {
+            display: none;
         }
 
         /* School Name Live Search */
@@ -1101,15 +1106,16 @@
                 <!-- صفحة دخول مدير المدرسة -->
         <section id="principal-login" class="page-section active">
             <div class="principal-cards-wrapper">
-                <!-- جدول منفصل: تحديد القطاع واسم المدرسة -->
-                <div class="login-card">
-                    <div class="login-header" style="background: var(--principal-orange);">البحث عن كود المدرسة</div>
+                <!-- بطاقة تسجيل الدخول كمدير مدرسة -->
+                <div class="login-card" style="max-width: 580px;">
+                    <div class="login-header" style="background: var(--principal-orange);">تسجيل الدخول كمدير مدرسة</div>
                     <div class="login-body">
-                        <p style="margin-bottom: 1.5rem; color: #666;">ابحث باسم المدرسة مباشرة أو اختر القطاع ثم حدد مدرستك لإظهار الكود في الجدول المرفق</p>
+                        <p style="margin-bottom: 1.5rem; color: #666;">اختر القطاع (اختياري) أو اكتب اسم المدرسة مباشرة ليظهر الكود تلقائياً، ثم اضغط عرض قائمة المطبقين</p>
+                        <div id="principal-alert" class="alert-box"></div>
                         <div class="login-input-group">
                             <label style="background: var(--principal-orange);">القطاع</label>
                             <select id="principal-sector-select" onchange="onPrincipalSectorChange()">
-                                <option value="">-- اختر القطاع --</option>
+                                <option value="">-- اختر القطاع (اختياري) --</option>
                                 <option value="السماوة">السماوة</option>
                                 <option value="الرميثة">الرميثة</option>
                                 <option value="الخضر">الخضر</option>
@@ -1123,7 +1129,7 @@
                             </select>
                         </div>
                         <div class="login-input-group">
-                            <label style="background: var(--principal-orange);">بحث بالاسم</label>
+                            <label style="background: var(--principal-orange);">اسم المدرسة</label>
                             <div class="school-search-wrapper">
                                 <input type="text" id="principal-school-search" autocomplete="off"
                                     placeholder="اكتب اسم المدرسة أو أحرف منها..."
@@ -1136,26 +1142,11 @@
                             </div>
                         </div>
                         <div class="login-input-group">
-                            <label style="background: var(--principal-orange);">اسم المدرسة</label>
-                            <select id="principal-school-select" onchange="onPrincipalSchoolChange()" disabled>
-                                <option value="">-- اختر القطاع أولاً --</option>
-                            </select>
-                        </div>
-                        <div id="principal-selected-code-display" class="selected-code-badge"></div>
-                    </div>
-                </div>
-
-                <!-- جدول تسجيل الدخول كمدير مدرسة (المرفق صورته) -->
-                <div class="login-card">
-                    <div class="login-header" style="background: var(--principal-orange);">تسجيل الدخول كمدير مدرسة</div>
-                    <div class="login-body">
-                        <p style="margin-bottom: 1.5rem; color: #666;">أدخل الكود الخاص بمدرستك لعرض قائمة الطلاب المسجلين فيها</p>
-                        <div id="principal-alert" class="alert-box"></div>
-                        <div class="login-input-group">
                             <label style="background: var(--principal-orange);">كود المدرسة</label>
                             <input type="text" id="principal-code-input" placeholder="يظهر الكود هنا تلقائياً أو أدخله يدوياً" oninput="syncDropdownsFromCodeInput()">
                         </div>
-                        <button class="btn btn-green" style="width: 100%; margin-top: 1rem; justify-content: center;"
+                        <div id="principal-selected-code-display" class="selected-code-badge"></div>
+                        <button class="btn btn-green" style="width: 100%; margin-top: 0.8rem; justify-content: center;"
                             onclick="principalSearch()">عرض قائمة المطبقين</button>
                     </div>
                 </div>
@@ -1819,7 +1810,7 @@
             });
 
             const currentVal = sectorSelect.value;
-            sectorSelect.innerHTML = '<option value="">-- اختر القطاع --</option>';
+            sectorSelect.innerHTML = '<option value="">-- اختر القطاع (اختياري) --</option>';
             sectors.forEach(sec => {
                 const opt = document.createElement('option');
                 opt.value = sec;
@@ -1926,44 +1917,6 @@
             });
         }
 
-        function populatePrincipalSchoolSelect(schools, isFiltered) {
-            const schoolSelect = document.getElementById('principal-school-select');
-            if (!schoolSelect) return;
-
-            schoolSelect.innerHTML = '';
-
-            const defaultOpt = document.createElement('option');
-            defaultOpt.value = '';
-            if (isFiltered) {
-                defaultOpt.textContent = schools.length > 0
-                    ? `-- نتائج البحث (${schools.length} مدرسة) --`
-                    : '-- لا توجد مدارس مطابقة للبحث --';
-            } else {
-                defaultOpt.textContent = `-- اختر اسم المدرسة (${schools.length} مدرسة) --`;
-            }
-            schoolSelect.appendChild(defaultOpt);
-
-            PRINCIPAL_STAGE_GROUPS.forEach(group => {
-                const groupSchools = schools
-                    .filter(s => getPrincipalSchoolStageOrder(s) === group.order)
-                    .sort((a, b) => a.name.localeCompare(b.name, 'ar'));
-
-                if (groupSchools.length > 0) {
-                    const optGroup = document.createElement('optgroup');
-                    optGroup.label = group.label;
-                    groupSchools.forEach(school => {
-                        const opt = document.createElement('option');
-                        opt.value = school.code;
-                        opt.textContent = school.name;
-                        optGroup.appendChild(opt);
-                    });
-                    schoolSelect.appendChild(optGroup);
-                }
-            });
-
-            schoolSelect.disabled = false;
-        }
-
         function closePrincipalSearchResults() {
             const resultsBox = document.getElementById('principal-school-search-results');
             if (resultsBox) {
@@ -1978,16 +1931,18 @@
             if (!resultsBox) return;
 
             const trimmed = (query || '').trim();
-            if (!trimmed) {
+            const selectedSector = sectorSelect ? sectorSelect.value : '';
+
+            if (!trimmed && !selectedSector) {
                 _principalSearchMatches = [];
                 resultsBox.innerHTML = '';
                 closePrincipalSearchResults();
                 return;
             }
 
-            const selectedSector = sectorSelect ? sectorSelect.value : '';
             const matches = getMatchingPrincipalSchools(trimmed, selectedSector);
-            _principalSearchMatches = matches.slice(0, 50);
+            const maxToShow = trimmed ? 50 : matches.length;
+            _principalSearchMatches = matches.slice(0, maxToShow);
             _principalSearchActiveIndex = -1;
 
             if (matches.length === 0) {
@@ -1997,7 +1952,7 @@
             }
 
             const scopeLabel = selectedSector ? ('في قطاع ' + escapePrincipalHtml(selectedSector)) : 'في جميع القطاعات';
-            const shownNote = matches.length > 50 ? ' (عرض أول 50 نتيجة)' : '';
+            const shownNote = matches.length > maxToShow ? (' (عرض أول ' + maxToShow + ' نتيجة)') : '';
             let html = '<div class="school-search-count">تم العثور على ' + matches.length + ' مدرسة ' + scopeLabel + shownNote + '</div>';
 
             _principalSearchMatches.forEach((school, idx) => {
@@ -2014,7 +1969,8 @@
         function onPrincipalSchoolSearchInput() {
             const searchInput = document.getElementById('principal-school-search');
             const clearBtn = document.getElementById('principal-school-search-clear');
-            const sectorSelect = document.getElementById('principal-sector-select');
+            const codeInput = document.getElementById('principal-code-input');
+            const hint = document.getElementById('principal-selected-code-display');
             if (!searchInput) return;
 
             const query = searchInput.value;
@@ -2022,10 +1978,13 @@
                 clearBtn.classList.toggle('visible', query.length > 0);
             }
 
-            const selectedSector = sectorSelect ? sectorSelect.value : '';
-            if (selectedSector) {
-                const filtered = getMatchingPrincipalSchools(query, selectedSector);
-                populatePrincipalSchoolSelect(filtered, query.trim().length > 0);
+            // Clear auto-filled code if the user edits the school name text
+            if (codeInput && codeInput.value.trim()) {
+                const currentSchool = getPrincipalSchoolsDb().find(s => s.code.toLowerCase() === codeInput.value.trim().toLowerCase());
+                if (!currentSchool || normalizePrincipalSearchText(currentSchool.name) !== normalizePrincipalSearchText(query)) {
+                    codeInput.value = '';
+                    if (hint) hint.innerHTML = '';
+                }
             }
 
             renderPrincipalSearchResults(query);
@@ -2033,7 +1992,8 @@
 
         function onPrincipalSchoolSearchFocus() {
             const searchInput = document.getElementById('principal-school-search');
-            if (searchInput && searchInput.value.trim()) {
+            const sectorSelect = document.getElementById('principal-sector-select');
+            if (searchInput && (searchInput.value.trim() || (sectorSelect && sectorSelect.value))) {
                 renderPrincipalSearchResults(searchInput.value);
             }
         }
@@ -2078,9 +2038,10 @@
 
         function selectPrincipalSchoolFromSearch(code) {
             const sectorSelect = document.getElementById('principal-sector-select');
-            const schoolSelect = document.getElementById('principal-school-select');
             const searchInput = document.getElementById('principal-school-search');
             const clearBtn = document.getElementById('principal-school-search-clear');
+            const codeInput = document.getElementById('principal-code-input');
+            const hint = document.getElementById('principal-selected-code-display');
             const db = getPrincipalSchoolsDb();
             const school = db.find(s => s.code.toLowerCase() === String(code || '').toLowerCase());
             if (!school) return;
@@ -2088,112 +2049,14 @@
             if (sectorSelect) {
                 sectorSelect.value = school.sector;
             }
-
-            const schoolsInSector = db.filter(s => s.sector === school.sector);
-            populatePrincipalSchoolSelect(schoolsInSector, false);
-
-            if (schoolSelect) {
-                schoolSelect.value = school.code;
-            }
             if (searchInput) {
                 searchInput.value = school.name;
             }
             if (clearBtn) {
                 clearBtn.classList.add('visible');
             }
-
-            closePrincipalSearchResults();
-            onPrincipalSchoolChange();
-        }
-
-        function clearPrincipalSchoolSearch() {
-            const searchInput = document.getElementById('principal-school-search');
-            const clearBtn = document.getElementById('principal-school-search-clear');
-            const sectorSelect = document.getElementById('principal-sector-select');
-            const schoolSelect = document.getElementById('principal-school-select');
-
-            if (searchInput) searchInput.value = '';
-            if (clearBtn) clearBtn.classList.remove('visible');
-            closePrincipalSearchResults();
-
-            if (sectorSelect && sectorSelect.value) {
-                const prevCode = schoolSelect ? schoolSelect.value : '';
-                const schoolsInSector = getPrincipalSchoolsDb().filter(s => s.sector === sectorSelect.value);
-                populatePrincipalSchoolSelect(schoolsInSector, false);
-                if (schoolSelect && prevCode) {
-                    schoolSelect.value = prevCode;
-                }
-            }
-
-            if (searchInput) searchInput.focus();
-        }
-
-        function onPrincipalSectorChange(preserveSearch = true) {
-            const sectorSelect = document.getElementById('principal-sector-select');
-            const schoolSelect = document.getElementById('principal-school-select');
-            const searchInput = document.getElementById('principal-school-search');
-            const clearBtn = document.getElementById('principal-school-search-clear');
-            const codeInput = document.getElementById('principal-code-input');
-            const hint = document.getElementById('principal-selected-code-display');
-            if (!sectorSelect || !schoolSelect) return;
-
-            if (!preserveSearch && searchInput) {
-                searchInput.value = '';
-                if (clearBtn) clearBtn.classList.remove('visible');
-                closePrincipalSearchResults();
-            }
-
-            const selectedSector = sectorSelect.value;
-            const searchQuery = (preserveSearch && searchInput) ? searchInput.value.trim() : '';
-
-            if (!selectedSector) {
-                schoolSelect.innerHTML = '';
-                schoolSelect.disabled = true;
-                const opt = document.createElement('option');
-                opt.value = '';
-                opt.textContent = '-- اختر القطاع أولاً --';
-                schoolSelect.appendChild(opt);
-                if (codeInput) codeInput.value = '';
-                if (hint) hint.innerHTML = '';
-                if (searchQuery) {
-                    renderPrincipalSearchResults(searchQuery);
-                }
-                return;
-            }
-
-            const schoolsInSector = searchQuery
-                ? getMatchingPrincipalSchools(searchQuery, selectedSector)
-                : getPrincipalSchoolsDb().filter(s => s.sector === selectedSector);
-
-            populatePrincipalSchoolSelect(schoolsInSector, searchQuery.length > 0);
-            if (codeInput) codeInput.value = '';
-            if (hint) hint.innerHTML = '';
-
-            if (searchQuery) {
-                renderPrincipalSearchResults(searchQuery);
-            }
-        }
-
-        function onPrincipalSchoolChange() {
-            const schoolSelect = document.getElementById('principal-school-select');
-            const codeInput = document.getElementById('principal-code-input');
-            const hint = document.getElementById('principal-selected-code-display');
-            if (!schoolSelect || !codeInput) return;
-
-            const selectedCode = schoolSelect.value;
-            if (!selectedCode) {
-                codeInput.value = '';
-                if (hint) hint.innerHTML = '';
-                return;
-            }
-
-            const db = (typeof SCHOOLS_DB !== 'undefined' && Array.isArray(SCHOOLS_DB)) ? SCHOOLS_DB : (window.SCHOOLS_DB || []);
-            const school = db.find(s => s.code.toLowerCase() === selectedCode.toLowerCase());
-
-            if (school) {
+            if (codeInput) {
                 codeInput.value = school.code;
-
-                // Visual flash highlight on the code input in the attached table
                 codeInput.style.transition = 'all 0.3s ease';
                 codeInput.style.borderColor = '#27ae60';
                 codeInput.style.boxShadow = '0 0 10px rgba(39, 174, 96, 0.45)';
@@ -2203,19 +2066,69 @@
                     codeInput.style.boxShadow = '';
                     codeInput.style.backgroundColor = '';
                 }, 1200);
+            }
+            if (hint) {
+                hint.innerHTML = `✅ المدرسة: <strong>${escapePrincipalHtml(school.name)}</strong> (${escapePrincipalHtml(school.sector)}) — الكود: <strong style="color: var(--principal-orange); font-size: 1.1rem; margin: 0 4px;">${escapePrincipalHtml(school.code)}</strong>`;
+            }
 
-                if (hint) {
-                    hint.innerHTML = `✅ تم إدراج الكود: <strong style="color: var(--principal-orange); font-size: 1.15rem; margin: 0 4px;">${school.code}</strong> في الجدول`;
+            closePrincipalSearchResults();
+        }
+
+        function clearPrincipalSchoolSearch() {
+            const searchInput = document.getElementById('principal-school-search');
+            const clearBtn = document.getElementById('principal-school-search-clear');
+            const codeInput = document.getElementById('principal-code-input');
+            const hint = document.getElementById('principal-selected-code-display');
+
+            if (searchInput) searchInput.value = '';
+            if (clearBtn) clearBtn.classList.remove('visible');
+            if (codeInput) codeInput.value = '';
+            if (hint) hint.innerHTML = '';
+            closePrincipalSearchResults();
+
+            if (searchInput) searchInput.focus();
+        }
+
+        function onPrincipalSectorChange(preserveSearch = true) {
+            const sectorSelect = document.getElementById('principal-sector-select');
+            const searchInput = document.getElementById('principal-school-search');
+            const clearBtn = document.getElementById('principal-school-search-clear');
+            const codeInput = document.getElementById('principal-code-input');
+            const hint = document.getElementById('principal-selected-code-display');
+            if (!sectorSelect) return;
+
+            if (!preserveSearch && searchInput) {
+                searchInput.value = '';
+                if (clearBtn) clearBtn.classList.remove('visible');
+                closePrincipalSearchResults();
+            }
+
+            const selectedSector = sectorSelect.value;
+
+            // Keep existing code only if it still belongs to the selected sector
+            if (codeInput && codeInput.value.trim()) {
+                const currentSchool = getPrincipalSchoolsDb().find(s => s.code.toLowerCase() === codeInput.value.trim().toLowerCase());
+                if (!currentSchool || (selectedSector && currentSchool.sector !== selectedSector)) {
+                    codeInput.value = '';
+                    if (hint) hint.innerHTML = '';
                 }
+            }
+
+            const searchQuery = (preserveSearch && searchInput) ? searchInput.value.trim() : '';
+            if (searchQuery) {
+                renderPrincipalSearchResults(searchQuery);
+            } else {
+                closePrincipalSearchResults();
             }
         }
 
         function syncDropdownsFromCodeInput() {
             const codeInput = document.getElementById('principal-code-input');
             const sectorSelect = document.getElementById('principal-sector-select');
-            const schoolSelect = document.getElementById('principal-school-select');
+            const searchInput = document.getElementById('principal-school-search');
+            const clearBtn = document.getElementById('principal-school-search-clear');
             const hint = document.getElementById('principal-selected-code-display');
-            if (!codeInput || !sectorSelect || !schoolSelect) return;
+            if (!codeInput) return;
 
             const val = codeInput.value.trim().toLowerCase();
             if (!val) {
@@ -2223,29 +2136,51 @@
                 return;
             }
 
-            const db = (typeof SCHOOLS_DB !== 'undefined' && Array.isArray(SCHOOLS_DB)) ? SCHOOLS_DB : (window.SCHOOLS_DB || []);
+            const db = getPrincipalSchoolsDb();
             const school = db.find(s => s.code.toLowerCase() === val);
 
             if (school) {
-                if (sectorSelect.value !== school.sector) {
+                if (sectorSelect && sectorSelect.value !== school.sector) {
                     sectorSelect.value = school.sector;
-                    onPrincipalSectorChange(false);
-                } else {
-                    const searchInput = document.getElementById('principal-school-search');
-                    if (searchInput && searchInput.value.trim()) {
-                        onPrincipalSectorChange(false);
-                    }
                 }
-                schoolSelect.value = school.code;
+                if (searchInput) {
+                    searchInput.value = school.name;
+                }
+                if (clearBtn) {
+                    clearBtn.classList.add('visible');
+                }
+                closePrincipalSearchResults();
                 if (hint) {
-                    hint.innerHTML = `✅ المدرسة: <strong>${school.name}</strong> (${school.sector})`;
+                    hint.innerHTML = `✅ المدرسة: <strong>${escapePrincipalHtml(school.name)}</strong> (${escapePrincipalHtml(school.sector)})`;
                 }
+            } else if (hint) {
+                hint.innerHTML = '';
             }
         }
 
         window.principalSearch = async function () {
-            const code = document.getElementById('principal-code-input').value.trim().toLowerCase();
-            if (!code) { showAlert('principal-alert', 'يرجى إدخال كود المدرسة'); return; }
+            const codeInput = document.getElementById('principal-code-input');
+            const searchInput = document.getElementById('principal-school-search');
+            const sectorSelect = document.getElementById('principal-sector-select');
+            let code = codeInput ? codeInput.value.trim().toLowerCase() : '';
+
+            // If code is empty but principal typed an exact school name, resolve it automatically
+            if (!code && searchInput && searchInput.value.trim()) {
+                const typedNorm = normalizePrincipalSearchText(searchInput.value);
+                const selectedSector = sectorSelect ? sectorSelect.value : '';
+                const candidates = getMatchingPrincipalSchools(searchInput.value, selectedSector);
+                const exactMatches = candidates.filter(s => normalizePrincipalSearchText(s.name) === typedNorm);
+                const chosen = exactMatches.length === 1 ? exactMatches[0] : (candidates.length === 1 ? candidates[0] : null);
+                if (chosen) {
+                    selectPrincipalSchoolFromSearch(chosen.code);
+                    code = chosen.code.toLowerCase();
+                } else {
+                    showAlert('principal-alert', 'يرجى اختيار المدرسة من القائمة المقترحة أو إدخال كود المدرسة');
+                    return;
+                }
+            }
+
+            if (!code) { showAlert('principal-alert', 'يرجى كتابة اسم المدرسة أو إدخال كود المدرسة'); return; }
 
             document.getElementById('principal-school-title').textContent = 'جاري المزامنة مع قاعدة البيانات... ⏳';
             await syncData();
